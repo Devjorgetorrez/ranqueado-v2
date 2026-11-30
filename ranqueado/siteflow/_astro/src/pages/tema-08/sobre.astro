@@ -1,0 +1,38 @@
+---
+import PaginaFixaT8 from '../../components/paginas/PaginaFixaT8.astro'
+import { site } from '../../config/tema-08.ts'
+import { getCollection } from 'astro:content'
+
+const autores = (await getCollection('autoresT8')).filter((a) => a.data.ativo !== false)
+---
+
+<PaginaFixaT8 slug="sobre" titulo={site.sobre.titulo} tipoSchema="AboutPage"
+  metaDescription={`Quem faz o ${site.nome}, como os rankings são montados e como o site se mantém. Conheça a equipe que assina as análises.`}
+  descricao={site.slogan}>
+  <div class="article-body">
+    {site.sobre.paragrafos.map((p) => <p>{p}</p>)}
+  </div>
+
+  {autores.length > 0 && (
+    <section class="mt-12">
+      <h2 class="font-display text-[1.6rem] font-bold text-ink">Quem assina as análises</h2>
+      <div class="mt-6 grid gap-5 sm:grid-cols-2">
+        {autores.map((a) => (
+          <a href={`/tema-08/autor/${a.id}`} class="flex gap-4 rounded-[var(--radius-card)] border border-line p-5 no-underline transition-shadow hover:shadow-[0_8px_20px_-10px_rgba(16,24,40,.3)]">
+            {a.data.foto && <img src={a.data.foto} alt={a.data.fotoAlt || a.data.nome} width="72" height="72" loading="lazy" class="h-[72px] w-[72px] shrink-0 rounded-full object-cover" />}
+            <div>
+              <p class="font-display text-lg font-bold text-ink">{a.data.nome}</p>
+              {a.data.cargo && <p class="text-sm font-semibold text-[#9A6B05]">{a.data.cargo}</p>}
+              <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-muted">{a.data.bioCurta}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+  <p class="mt-12 text-sm text-ink-muted">
+    Leia também: <a href="/tema-08/diretrizes-editoriais" class="text-ink underline underline-offset-2">como avaliamos os produtos</a> e
+    <a href="/tema-08/divulgacao-de-afiliados" class="text-ink underline underline-offset-2">como o site é remunerado</a>.
+  </p>
+</PaginaFixaT8>

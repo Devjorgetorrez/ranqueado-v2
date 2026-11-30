@@ -1,0 +1,25 @@
+---
+/** Perguntas frequentes do Tema 09 — acordeão nativo (<details>), sem JS. */
+interface Props {
+  faq:     { pergunta: string; resposta: string }[]
+  titulo?: string
+}
+const { faq, titulo = 'Perguntas frequentes' } = Astro.props
+---
+
+{faq.length > 0 && (
+  <section class="mt-12" aria-labelledby="faq">
+    <h2 id="faq" class="titulo-caixa text-[1.7rem] font-semibold leading-tight text-ink">{titulo}</h2>
+    <div class="mt-5 space-y-3">
+      {faq.map((f) => (
+        <details class="group rounded-[var(--radius-card)] border border-line bg-surface open:shadow-[0_2px_10px_rgba(16,24,40,.06)]">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+            <span>{f.pergunta}</span>
+            <svg class="h-5 w-5 shrink-0 text-ink-muted transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </summary>
+          <p class="px-5 pb-5 leading-relaxed text-ink/85">{f.resposta}</p>
+        </details>
+      ))}
+    </div>
+  </section>
+)}

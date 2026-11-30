@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<ellipse cx="150" cy="264" rx="105" ry="10" fill="#000" opacity=".08"/>
+<rect x="60" y="36" width="180" height="70" rx="20" fill="#0F766E"/>
+<rect x="60" y="96" width="44" height="160" rx="14" fill="#0F766E"/>
+<rect x="196" y="96" width="44" height="160" rx="14" fill="#0F766E"/>
+<rect x="60" y="246" width="180" height="16" rx="8" fill="#0F766E"/>
+<circle cx="214" cy="70" r="11" fill="#FDE68A"/><rect x="82" y="62" width="70" height="14" rx="7" fill="#fff" opacity=".25"/>
+<path d="M98 170h104l-10 78H108z" fill="#fff" opacity=".35"/><path d="M110 196h80l-6 44h-68z" fill="#5a3315" opacity=".75"/>
+<text x="150" y="128" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="15" font-weight="700" fill="#0F766E">GOTA</text>
+</svg>

@@ -1,0 +1,228 @@
+---
+/**
+ * Home do Tema 08 (Blog FDF). Mesma lógica da referência (melhores.com):
+ * busca no topo, mais acessados, selo de metodologia, categorias e "por que
+ * confiar". A busca roda no navegador sobre a lista de rankings, reviews e
+ * categorias do próprio site (site estático, sem servidor de busca).
+ */
+import Tema08Base from '../../layouts/Tema08Base.astro'
+import CabecalhoT8 from '../../components/paginas/CabecalhoT8.astro'
+import RodapeT8 from '../../components/paginas/RodapeT8.astro'
+import CardT8 from '../../components/paginas/CardT8.astro'
+import { site } from '../../config/tema-08.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { fmtData, fmtNota, produtoNoAr, ICONES, REDES_ICONES } from '../../lib/fdf.ts'
+
+const posts = (await getCollection('postsT8', ehPublicado))
+  .sort((a, b) => (b.data.atualizadoEm || b.data.publicadoEm).localeCompare(a.data.atualizadoEm || a.data.publicadoEm))
+const destaques = [...posts.filter((p) => p.data.destaque), ...posts.filter((p) => !p.data.destaque && p.data.tipo === 'ranking')].slice(0, 5)
+const bento = destaques.length === 5
+const produtos = (await getCollection('produtosT8')).filter(produtoNoAr).filter((p) => p.data.review !== false)
+const reviews = [...produtos]
+  .sort((a, b) => (b.data.atualizadoEm || b.data.publicadoEm || '').localeCompare(a.data.atualizadoEm || a.data.publicadoEm || ''))
+  .slice(0, 4)
+const categorias = (await getCollection('categoriasT8')).sort((a, b) => a.data.ordem - b.data.ordem)
+const contagem = (cat: string) => posts.filter((p) => p.data.categoria === cat).length
+
+const vitrine = [...produtos].sort((a, b) => b.data.nota - a.data.nota).slice(0, 4)
+
+const indiceBusca = [
+  ...categorias.map((c) => ({ t: c.data.nome, h: `/tema-08/${c.id}`, k: 'Categoria' })),
+  ...posts.map((p) => ({ t: p.data.titulo, h: `/tema-08/${p.id}`, k: p.data.tipo === 'ranking' ? 'Ranking' : 'Guia' })),
+  ...produtos.map((p) => ({ t: p.data.nome, h: `/tema-08/${p.id}`, k: 'Review' })),
+]
+
+const canonical = `${site.dominio}/`
+const titulo = `${site.nome} — rankings e análises de produtos`
+/* Organization e WebSite entram pelo Tema08Base em todas as páginas. Aqui, a
+   página inicial e a lista dos rankings em destaque. */
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: titulo, inLanguage: 'pt-BR',
+      isPartOf: { '@id': `${site.dominio}/#website` }, about: { '@id': `${site.dominio}/#organization` } },
+    ...(destaques.length ? [{
+      '@type': 'ItemList', '@id': `${canonical}#mais-acessados`, name: 'Mais acessados',
+      itemListElement: destaques.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site.dominio}/${p.id}/`, name: p.data.titulo })),
+    }] : []),
+  ],
+}
+
+const [antes, depois] = site.home.titulo.split(site.home.destaque)
+---
+
+<Tema08Base titulo={titulo} metaDescription={site.descricao} canonical={canonical} jsonLd={jsonLd} nodeId="home">
+  <CabecalhoT8 />
+
+  <section class="relative overflow-hidden bg-primary text-primary-ink">
+    <div class="pointer-events-none absolute -right-40 -top-40 h-[520px] w-[520px] rounded-full bg-white/[.03]"></div>
+    <div class="container-wide relative grid items-center gap-12 py-16 md:py-20 lg:grid-cols-[1.15fr_1fr]">
+      <div>
+        <h1 class="font-display text-[clamp(2.2rem,5.2vw,3.6rem)] font-bold leading-[1.08] text-primary-ink">
+          {antes}<span class="text-accent">{site.home.destaque}</span>{depois}
+        </h1>
+        <p class="mt-5 max-w-xl text-lg leading-relaxed text-primary-ink/80">{site.home.descricao}</p>
+
+        <div class="busca-t8 relative mt-8 max-w-xl" data-indice={JSON.stringify(indiceBusca)}>
+          <label for="busca-home" class="sr-only">O que você está procurando?</label>
+          <div class="flex overflow-hidden rounded-[var(--radius-btn)] bg-white shadow-lg">
+            <input id="busca-home" type="search" autocomplete="off" placeholder="O que você está procurando? Ex.: air fryer"
+                   class="min-w-0 flex-1 border-0 px-4 py-4 text-ink outline-none placeholder:text-ink-muted" />
+            <span class="grid w-14 place-items-center bg-accent text-secondary [&_svg]:h-5 [&_svg]:w-5" set:html={ICONES.busca} />
+          </div>
+          <ul class="resultados absolute inset-x-0 top-full z-20 mt-2 hidden max-h-80 overflow-auto rounded-[var(--radius-btn)] bg-white py-2 text-ink shadow-2xl"></ul>
+        </div>
+
+        <ul class="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-primary-ink/70">
+          <li class="flex items-center gap-2"><span class="h-4 w-4 text-accent [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.check} />{produtos.length} produtos analisados</li>
+          <li class="flex items-center gap-2"><span class="h-4 w-4 text-accent [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.check} />Nota por critério</li>
+          <li class="flex items-center gap-2"><span class="h-4 w-4 text-accent [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.check} />Preço revisado</li>
+        </ul>
+      </div>
+
+      <div class="hidden grid-cols-2 gap-4 lg:grid">
+        {vitrine.map((p, i) => (
+          <a href={`/tema-08/${p.id}`} class:list={['group relative grid aspect-square place-items-center rounded-[var(--radius-card)] bg-white p-6 no-underline shadow-xl transition-transform hover:-translate-y-1', i % 2 ? 'translate-y-6' : '']}>
+            {p.data.imagem && <img src={p.data.imagem} alt={p.data.imagemAlt || p.data.nome} width="180" height="180" class="max-h-[75%] w-auto object-contain" />}
+            <span class="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-xs">
+              <span class="truncate font-semibold text-ink">{p.data.nome}</span>
+              <span class="shrink-0 rounded-md bg-primary px-1.5 py-0.5 font-bold text-primary-ink">{fmtNota(p.data.nota)}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {destaques.length > 0 && (
+    <section class="bg-surface-2 py-16">
+      <div class="container-wide">
+        <div class="flex items-end justify-between gap-4">
+          <h2 class="border-l-4 border-accent pl-4 font-display text-[1.9rem] font-bold leading-tight text-ink">Mais acessados</h2>
+          <a href="/tema-08/blog" class="hidden items-center gap-1.5 text-sm font-semibold text-ink no-underline hover:text-primary sm:inline-flex">Ver todos os rankings <span class="h-4 w-4 [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.seta} /></a>
+        </div>
+        {/* Com 5 destaques: um grande + quatro em 2×2 (mesma altura total).
+            Com menos, todos do mesmo tamanho — um grande ao lado de um só pequeno fica desproporcional. */}
+        <div class:list={['mt-8 grid gap-5', bento ? 'md:grid-cols-3 md:grid-rows-2' : 'sm:grid-cols-2 lg:grid-cols-3']}>
+          {destaques.map((p, i) => (
+            <div class:list={['h-full', bento && i === 0 ? 'md:row-span-2' : '']}>
+              <CardT8 href={`/tema-08/${p.id}`} titulo={p.data.titulo} resumo={p.data.resumo}
+                      imagem={p.data.imagemCapa} imagemAlt={p.data.imagemCapaAlt} grande={bento && i === 0}
+                      rotulo={p.data.tipo === 'ranking' ? 'Ranking' : 'Guia'}
+                      rodape={`Atualizado em ${fmtData(p.data.atualizadoEm || p.data.publicadoEm)}`} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="relative overflow-hidden bg-secondary py-20 text-primary-ink">
+    <div class="pointer-events-none absolute -left-32 top-10 h-96 w-96 rounded-full bg-white/[.03]"></div>
+    <div class="container-wide relative grid gap-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wider text-accent">Metodologia</p>
+        <h2 class="mt-3 font-display text-[clamp(2rem,4vw,2.9rem)] font-bold leading-[1.1] text-primary-ink">Um veredito que você pode conferir</h2>
+        <p class="mt-4 max-w-md leading-relaxed text-primary-ink/75">Cada ranking mostra os critérios, a nota de cada um e os defeitos de cada produto. Se você discordar, discorda com base nos mesmos dados que nós.</p>
+        <a href="/tema-08/diretrizes-editoriais" class="mt-6 inline-flex items-center gap-2 rounded-[var(--radius-btn)] border border-accent px-5 py-3 text-sm font-semibold text-accent no-underline transition-colors hover:bg-accent hover:text-secondary">Como avaliamos <span class="h-4 w-4 [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.seta} /></a>
+      </div>
+      <div class="grid gap-4 sm:grid-cols-2">
+        {site.metodologia.map((m) => (
+          <div class="rounded-[var(--radius-card)] border border-accent/30 bg-white/[.03] p-6">
+            <span class="block h-9 w-9 text-accent [&_svg]:h-9 [&_svg]:w-9" set:html={ICONES[m.icone] ?? ICONES.check} />
+            <h3 class="mt-4 font-display text-lg font-bold text-primary-ink">{m.titulo}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-primary-ink/70">{m.descricao}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {categorias.length > 0 && (
+    <section class="py-16">
+      <div class="container-wide">
+        <h2 class="border-l-4 border-accent pl-4 font-display text-[1.9rem] font-bold leading-tight text-ink">Categorias</h2>
+        <div class:list={['mt-8 grid gap-5 sm:grid-cols-2', categorias.length % 4 === 0 ? 'lg:grid-cols-4' : 'lg:grid-cols-3']}>
+          {categorias.map((c, i) => (
+            <a href={`/tema-08/${c.id}`} class:list={[
+              'group relative flex min-h-[220px] flex-col justify-end overflow-hidden rounded-[var(--radius-card)] p-6 text-primary-ink no-underline',
+              ['bg-[linear-gradient(160deg,#9A6B05,#5C3F03)]', 'bg-[linear-gradient(160deg,#3B4A63,#1C2433)]',
+               'bg-[linear-gradient(160deg,#2F5D50,#173029)]', 'bg-[linear-gradient(160deg,#7A3B2E,#3E1C15)]'][i % 4],
+            ]}>
+              {c.data.imagem && <img src={c.data.imagem} alt="" loading="lazy" class="absolute inset-0 h-full w-full object-cover opacity-25 transition-transform duration-500 group-hover:scale-105" />}
+              <span class="absolute right-5 top-5 h-5 w-5 opacity-70 [&_svg]:h-5 [&_svg]:w-5" set:html={ICONES.externo} />
+              <h3 class="relative font-display text-2xl font-bold text-primary-ink">{c.data.nome}</h3>
+              {c.data.descricao && <p class="relative mt-1.5 line-clamp-2 text-sm text-primary-ink/80">{c.data.descricao}</p>}
+              <p class="relative mt-3 text-xs font-semibold uppercase tracking-wider text-primary-ink/70">{contagem(c.id)} {contagem(c.id) === 1 ? 'conteúdo' : 'conteúdos'}</p>
+            </a>
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  {reviews.length > 0 && (
+    <section class="bg-surface-2 py-16">
+      <div class="container-wide">
+        <h2 class="border-l-4 border-accent pl-4 font-display text-[1.9rem] font-bold leading-tight text-ink">Últimas análises</h2>
+        <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {reviews.map((p) => (
+            <CardT8 href={`/tema-08/${p.id}`} titulo={p.data.nome} resumo={p.data.resumo} imagem={p.data.imagem}
+                    imagemAlt={p.data.imagemAlt || p.data.nome} contain rotulo={`Nota ${fmtNota(p.data.nota)}`}
+                    rodape={p.data.preco} />
+          ))}
+        </div>
+      </div>
+    </section>
+  )}
+
+  <section class="py-16">
+    <div class="container-wide">
+      <h2 class="text-center font-display text-[clamp(1.9rem,4vw,2.6rem)] font-bold text-ink">Por que confiar no <span class="text-[#9A6B05]">{site.nomeBreve}</span>?</h2>
+      <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        {site.confianca.map((c) => (
+          <div class="rounded-[var(--radius-card)] border border-line bg-surface p-6">
+            <span class="block h-8 w-8 text-[#9A6B05] [&_svg]:h-8 [&_svg]:w-8" set:html={ICONES.escudo} />
+            <h3 class="mt-4 font-display text-lg font-bold text-ink">{c.titulo}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-ink-muted">{c.descricao}</p>
+          </div>
+        ))}
+      </div>
+      {site.redes.length > 0 && (
+        <div class="mt-12 flex flex-col items-center gap-4 rounded-[var(--radius-card)] bg-surface-2 p-8 text-center">
+          <p class="font-display text-xl font-bold text-ink">Acompanhe as análises nas redes</p>
+          <ul class="flex flex-wrap justify-center gap-3">
+            {site.redes.map((r) => (
+              <li><a href={r.href} target="_blank" rel="noopener" class="inline-flex items-center gap-2 rounded-[var(--radius-pill)] bg-primary px-4 py-2 text-sm font-semibold text-primary-ink no-underline hover:bg-secondary">
+                <span class="[&_svg]:h-4 [&_svg]:w-4" set:html={REDES_ICONES[r.nome] ?? ''} />{r.nome}</a></li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  </section>
+
+  <RodapeT8 />
+</Tema08Base>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.busca-t8').forEach((caixa) => {
+    const indice: { t: string; h: string; k: string }[] = JSON.parse(caixa.dataset.indice || '[]')
+    const campo = caixa.querySelector('input')
+    const lista = caixa.querySelector('.resultados')
+    if (!campo || !lista) return
+    const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+    campo.addEventListener('input', () => {
+      const q = norm(campo.value.trim())
+      if (q.length < 2) { lista.classList.add('hidden'); lista.innerHTML = ''; return }
+      const termos = q.split(/\s+/)
+      const achados = indice.filter((i) => termos.every((t) => norm(i.t).includes(t))).slice(0, 8)
+      lista.innerHTML = achados.length
+        ? achados.map((a) => `<li><a href="${a.h}" class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm text-ink no-underline hover:bg-surface-2"><span>${a.t.replace(/</g, '&lt;')}</span><span class="text-xs text-ink-muted">${a.k}</span></a></li>`).join('')
+        : '<li class="px-4 py-2.5 text-sm text-ink-muted">Nada encontrado. Tente outra palavra.</li>'
+      lista.classList.remove('hidden')
+    })
+    document.addEventListener('click', (e) => { if (!caixa.contains(e.target as Node)) lista.classList.add('hidden') })
+  })
+</script>

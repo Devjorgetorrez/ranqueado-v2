@@ -1,0 +1,11 @@
+---
+import PaginaFixaT8 from '../../components/paginas/PaginaFixaT8.astro'
+import ConteudoLegal from '../../components/blocos/ConteudoLegal.astro'
+import { site } from '../../config/tema-08.ts'
+---
+
+<PaginaFixaT8 slug="termos-de-uso" titulo="Termos de Uso" estreita={false}
+  metaDescription={`Regras de uso do ${site.nome}: natureza informativa das análises, preços definidos pelas lojas e responsabilidade da loja pela venda.`}
+  descricao="As regras de uso do site, em linguagem direta.">
+  <ConteudoLegal legal={site.legal as any} nomeSite={site.nome} documento="termos" />
+</PaginaFixaT8>

@@ -1,0 +1,141 @@
+---
+/**
+ * Página pilar da categoria no Tema 08, em /<slug-da-categoria>.
+ * É o que faltava no site de referência: ao clicar em "Pets" (aqui,
+ * "Cozinha"), o leitor cai numa página que reúne os rankings, os produtos
+ * mais bem avaliados e os guias da categoria, com texto próprio e FAQ.
+ * Todo ranking e review da categoria aponta para cá, e daqui para eles.
+ */
+import Tema08Base from '../../layouts/Tema08Base.astro'
+import CabecalhoT8 from './CabecalhoT8.astro'
+import RodapeT8 from './RodapeT8.astro'
+import CardT8 from './CardT8.astro'
+import FaqT8 from './FaqT8.astro'
+import { site } from '../../config/tema-08.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { faqJsonLd } from '../../lib/post-seo.ts'
+import { mdParaHtml, fmtData, fmtNota, produtoNoAr, ICONES, montarTitulo } from '../../lib/fdf.ts'
+
+interface Props {
+  entry: Awaited<ReturnType<typeof getCollection<'categoriasT8'>>>[number]
+}
+
+const { entry } = Astro.props
+const d = entry.data
+const canonical = `${site.dominio}/${entry.id}/`
+const h1 = d.titulo || d.nome
+const tituloSeo = d.seoTitle || montarTitulo(h1, [` — ${site.nome}`])
+const meta = d.metaDescription || d.descricao
+const corpoHtml = await mdParaHtml(entry.body)
+
+const posts = (await getCollection('postsT8', ehPublicado)).filter((p) => p.data.categoria === entry.id)
+const rankings = posts.filter((p) => p.data.tipo === 'ranking')
+const guias = posts.filter((p) => p.data.tipo !== 'ranking')
+const produtos = (await getCollection('produtosT8'))
+  .filter(produtoNoAr)
+  .filter((p) => p.data.categoria === entry.id && p.data.review !== false)
+  .sort((a, b) => b.data.nota - a.data.nota)
+  .slice(0, 6)
+
+const faqNode = faqJsonLd(d.faq, canonical)
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage', '@id': `${canonical}#webpage`, url: canonical, name: h1, description: meta, inLanguage: 'pt-BR',
+      isPartOf: { '@id': `${site.dominio}/#website` }, breadcrumb: { '@id': `${canonical}#breadcrumb` },
+      mainEntity: { '@id': `${canonical}#lista` },
+    },
+    {
+      // Lista de URLs (formato de "página de resumo" do Google): só posição, url e nome.
+      '@type': 'ItemList', '@id': `${canonical}#lista`, name: h1,
+      itemListElement: [...rankings, ...guias].map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site.dominio}/${p.id}/`, name: p.data.titulo })),
+    },
+    ...(faqNode ? [faqNode] : []),
+    { '@type': 'BreadcrumbList', '@id': `${canonical}#breadcrumb`, itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${site.dominio}/` },
+      { '@type': 'ListItem', position: 2, name: d.nome, item: canonical },
+    ] },
+  ],
+}
+---
+
+<Tema08Base titulo={tituloSeo} metaDescription={meta} canonical={canonical} jsonLd={jsonLd} nodeId="categoria">
+  <CabecalhoT8 />
+
+  <header class="relative overflow-hidden bg-primary text-primary-ink">
+    {d.imagem && <img src={d.imagem} alt="" class="absolute inset-0 h-full w-full object-cover opacity-20" loading="eager" />}
+    <div class="container-wide relative max-w-[1040px] pb-14 pt-8">
+      <nav class="mb-6 flex items-center gap-1.5 text-xs text-primary-ink/60" aria-label="Breadcrumb">
+        <a href="/tema-08" class="text-primary-ink/60 no-underline hover:text-primary-ink">Início</a><span>/</span><span class="text-primary-ink/85">{d.nome}</span>
+      </nav>
+      <h1 class="max-w-3xl font-display text-[clamp(2rem,4.6vw,3rem)] font-bold leading-[1.1] text-accent">{h1}</h1>
+      {d.descricao && <p class="mt-4 max-w-2xl text-lg leading-relaxed text-primary-ink/85">{d.descricao}</p>}
+      <div class="mt-6 flex flex-wrap gap-3 text-sm text-primary-ink/75">
+        <span class="rounded-[var(--radius-pill)] bg-white/10 px-3 py-1">{rankings.length} {rankings.length === 1 ? 'ranking' : 'rankings'}</span>
+        <span class="rounded-[var(--radius-pill)] bg-white/10 px-3 py-1">{produtos.length} produtos analisados</span>
+        {guias.length > 0 && <span class="rounded-[var(--radius-pill)] bg-white/10 px-3 py-1">{guias.length} {guias.length === 1 ? 'guia' : 'guias'}</span>}
+      </div>
+    </div>
+  </header>
+
+  <div class="container-wide max-w-[1040px] py-14">
+    {rankings.length > 0 && (
+      <section>
+        <h2 class="flex items-center gap-2 font-display text-[1.75rem] font-bold text-ink">
+          <span class="h-7 w-7 text-[#9A6B05] [&_svg]:h-7 [&_svg]:w-7" set:html={ICONES.trofeu} />Rankings de {d.nome.toLowerCase()}
+        </h2>
+        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {rankings.map((p) => (
+            <CardT8 href={`/tema-08/${p.id}`} titulo={p.data.titulo} resumo={p.data.resumo}
+                    imagem={p.data.imagemCapa} imagemAlt={p.data.imagemCapaAlt} rotulo="Ranking"
+                    rodape={`${p.data.produtos.length} produtos · ${fmtData(p.data.atualizadoEm || p.data.publicadoEm)}`} />
+          ))}
+        </div>
+      </section>
+    )}
+
+    {produtos.length > 0 && (
+      <section class="mt-16">
+        <h2 class="font-display text-[1.75rem] font-bold text-ink">Os mais bem avaliados</h2>
+        <p class="mt-1 text-ink-muted">Produtos da categoria com a maior nota nas nossas análises.</p>
+        <ol class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {produtos.map((p, i) => (
+            <li>
+              <a href={`/tema-08/${p.id}`} class="flex h-full items-center gap-4 rounded-[var(--radius-card)] border border-line bg-surface p-4 no-underline transition-shadow hover:shadow-[0_8px_20px_-10px_rgba(16,24,40,.3)]">
+                <span class="font-display text-2xl font-extrabold text-line">{i + 1}</span>
+                <div class="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-surface-2 p-1.5">
+                  {p.data.imagem && <img src={p.data.imagem} alt={p.data.imagemAlt || p.data.nome} width="64" height="64" loading="lazy" class="max-h-full w-auto object-contain" />}
+                </div>
+                <div class="min-w-0">
+                  <p class="font-display font-bold leading-snug text-ink">{p.data.nome}</p>
+                  <p class="mt-1 text-sm text-ink-muted"><strong class="text-ink">{fmtNota(p.data.nota)}</strong>/10{p.data.preco ? ` · ${p.data.preco}` : ''}</p>
+                </div>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+    {corpoHtml && <div class="article-body mx-auto mt-16 max-w-[760px]" set:html={corpoHtml} />}
+
+    {guias.length > 0 && (
+      <section class="mt-16">
+        <h2 class="font-display text-[1.75rem] font-bold text-ink">Guias de compra</h2>
+        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {guias.map((p) => (
+            <CardT8 href={`/tema-08/${p.id}`} titulo={p.data.titulo} resumo={p.data.resumo}
+                    imagem={p.data.imagemCapa} imagemAlt={p.data.imagemCapaAlt} rotulo="Guia"
+                    rodape={fmtData(p.data.atualizadoEm || p.data.publicadoEm)} />
+          ))}
+        </div>
+      </section>
+    )}
+
+    <div class="mx-auto max-w-[760px]"><FaqT8 faq={d.faq} /></div>
+  </div>
+
+  <RodapeT8 />
+</Tema08Base>

@@ -1,0 +1,56 @@
+---
+/**
+ * "Tabela padrão" do ranking (Tema 08): uma linha por produto com foto,
+ * posição, nome, selo, nota e o botão que vai DIRETO para a loja (link de
+ * afiliado). Sem "ver detalhes" que abre e fecha — o nome leva ao bloco do
+ * produto mais abaixo na mesma página.
+ */
+import { fmtNota, REL_AFILIADO, ICONES } from '../../lib/fdf.ts'
+
+interface Item { slug: string; dados: any; selo?: string }
+interface Props { itens: Item[]; titulo: string }
+
+const { itens, titulo } = Astro.props
+---
+
+<section class="mt-10" aria-labelledby="tabela-rapida">
+  <h2 id="tabela-rapida" class="font-display text-[1.6rem] font-bold leading-tight text-ink">{titulo}</h2>
+  <ol class="mt-5 space-y-3">
+    {itens.map((it, i) => {
+      const d = it.dados
+      const link = d.linkAfiliado || d.ofertas?.[0]?.link
+      const loja = d.loja || d.ofertas?.[0]?.loja
+      return (
+        <li class:list={[
+          'relative grid grid-cols-[64px_1fr] items-center gap-4 rounded-[var(--radius-card)] border bg-surface p-4 sm:grid-cols-[72px_1fr_auto]',
+          i === 0 ? 'border-accent shadow-[0_0_0_1px_var(--color-accent)]' : 'border-line',
+        ]}>
+          <div class="grid h-16 w-16 place-items-center overflow-hidden rounded-lg bg-surface-2 sm:h-[72px] sm:w-[72px]">
+            {d.imagem && <img src={d.imagem} alt={d.imagemAlt || d.nome} width="72" height="72" loading="lazy" class="max-h-full w-auto object-contain p-1" />}
+          </div>
+          <div class="min-w-0">
+            <a href={`#${it.slug}`} class="font-display text-base font-bold leading-snug text-ink no-underline hover:text-primary sm:text-lg">
+              {i + 1}. {d.nome}
+            </a>
+            <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-muted">
+              {it.selo && <span class="font-medium text-[#8A5A00]">{it.selo}</span>}
+              <span class="inline-flex items-center gap-1 font-semibold text-ink">
+                <span class="h-3.5 w-3.5 text-accent [&_svg]:h-3.5 [&_svg]:w-3.5" set:html={ICONES.estrela} />{fmtNota(d.nota)}
+              </span>
+              {d.preco && <span>{d.preco}</span>}
+            </div>
+          </div>
+          {link && (
+            <div class="col-span-2 sm:col-span-1 sm:text-right">
+              <a href={link} target="_blank" rel={REL_AFILIADO}
+                 class="inline-flex w-full items-center justify-center gap-1.5 rounded-[var(--radius-btn)] bg-accent px-5 py-2.5 text-sm font-bold text-secondary no-underline transition-transform hover:-translate-y-0.5 sm:w-auto">
+                Ver preço <span class="h-4 w-4 [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.seta} />
+              </a>
+              {loja && <p class="mt-1 text-center text-[11px] text-ink-muted sm:text-right">na {loja}</p>}
+            </div>
+          )}
+        </li>
+      )
+    })}
+  </ol>
+</section>

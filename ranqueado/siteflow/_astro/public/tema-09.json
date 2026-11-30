@@ -1,0 +1,99 @@
+{
+  "id": "lume-discover",
+  "nome": "Lume Discover",
+  "versao": "1.0.0",
+  "produto": "ranqueado",
+  "descricao": "Tema de referência para Blog Discover: revista editorial em preto e branco, títulos condensados (Oswald) e rótulo de editoria em itálico, framboesa só no acento.",
+  "para_nichos": [
+    "blog-discover",
+    "revista-digital",
+    "lifestyle",
+    "bem-estar",
+    "financas-pessoais",
+    "noticias"
+  ],
+  "rota_base": "/tema-09",
+  "escopo_tokens": "html[data-tema=\"tema-09\"]",
+  "tokens": {
+    "primary": "#111111",
+    "primary-ink": "#FFFFFF",
+    "secondary": "#000000",
+    "accent": "#B4235A",
+    "ink": "#141414",
+    "ink-muted": "#5F5F5F",
+    "surface": "#FFFFFF",
+    "surface-2": "#F6F4F1",
+    "line": "#E4E1DC",
+    "success": "#15803D",
+    "danger": "#DC2626"
+  },
+  "tipografia": {
+    "display": "Oswald",
+    "body": "Inter",
+    "pesos": {
+      "display": [
+        500,
+        600,
+        700
+      ],
+      "body": [
+        400,
+        500,
+        600,
+        700
+      ]
+    }
+  },
+  "radius": {
+    "card": "4px",
+    "btn": "4px",
+    "pill": "999px"
+  },
+  "densidade": "confortavel",
+  "chrome": {
+    "header": "CabecalhoT9",
+    "footer": "RodapeT9"
+  },
+  "logica_do_modelo": {
+    "resumo": "O leitor chega pelo Google Discover, no celular, atraído por uma foto grande e um título. A página entrega a resposta rápido (caixa de resposta no topo), segura a leitura com índice e texto limpo, e no fim nunca para: a rolagem infinita oferece o próximo texto.",
+    "diferenca_para_os_demais": "Não vende nada nem compara produto: é revista. O que pesa é imagem grande (max-image-preview:large), autor com página própria, data de atualização e referências.",
+    "marcas_do_nicho": [
+      "Masthead grande e linha de editorias presa no topo",
+      "Feed com rolagem infinita (Página 2, 3…) depois do artigo, no lugar dos relacionados",
+      "Resposta rápida, índice, FAQ e referências do artigo",
+      "\"Este conteúdo foi útil?\" e comentários moderados",
+      "Feed RSS para o botão Seguir do Discover",
+      "Redes sociais só no rodapé"
+    ]
+  },
+  "paginas": {
+    "home": {
+      "rota": "/tema-09"
+    },
+    "editoria": {
+      "rota": "/tema-09/<categoria>",
+      "componente": "CategoriaDetalheT9"
+    },
+    "post": {
+      "rota": "/tema-09/<post>",
+      "componente": "PostDetalheT9"
+    },
+    "feed": {
+      "rota": "/tema-09/blog e /tema-09/pagina/<n>",
+      "noindex_a_partir_da": 2
+    },
+    "rss": {
+      "rota": "/tema-09/rss.xml"
+    },
+    "autor": {
+      "rota": "/tema-09/autor/<slug>"
+    },
+    "fixas": [
+      "sobre",
+      "contato",
+      "politica-editorial",
+      "politica-de-privacidade",
+      "termos-de-uso"
+    ]
+  }
+}

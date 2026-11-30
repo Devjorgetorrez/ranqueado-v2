@@ -1,0 +1,45 @@
+---
+/** Rodapé do Tema 09 (Lume): marca, redes sociais, editorias, a revista e o legal. */
+import { site } from '../../config/tema-09.ts'
+import { REDES_ICONES } from '../../lib/fdf.ts'
+
+const redes = (site.redes ?? []).filter((r) => r.href)
+const ano = new Date().getFullYear()
+---
+
+<footer class="bg-secondary text-primary-ink">
+  <div class="mx-auto grid max-w-[1240px] gap-10 px-4 py-14 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+    <div>
+      <p class="font-display text-4xl font-bold uppercase tracking-[.04em]">{site.nome}</p>
+      <p class="mt-3 max-w-sm text-sm leading-relaxed text-primary-ink/70">{site.descricao}</p>
+      {redes.length > 0 && (
+        <div class="mt-6">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-primary-ink/50">Siga a {site.nomeBreve}</p>
+          <ul class="flex flex-wrap gap-2">
+            {redes.map((r) => (
+              <li>
+                <a href={r.href} target="_blank" rel="noopener" aria-label={`${site.nome} no ${r.nome}`}
+                   class="grid h-10 w-10 place-items-center rounded-full border border-white/20 text-primary-ink/85 no-underline transition-colors hover:border-white hover:bg-white hover:text-ink">
+                  <span class="[&_svg]:h-[18px] [&_svg]:w-[18px]" set:html={REDES_ICONES[r.nome] ?? `<span class="text-[10px] font-bold">${r.nome.slice(0, 2).toUpperCase()}</span>`} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+    {site.navFooterColunas.map((col) => (
+      <nav aria-label={col.titulo}>
+        <p class="mb-4 font-display text-sm font-semibold uppercase tracking-wider text-primary-ink">{col.titulo}</p>
+        <ul class="space-y-2.5">
+          {col.itens.map((it) => (
+            <li><a href={it.href} class="text-sm text-primary-ink/70 no-underline transition-colors hover:text-primary-ink">{it.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    ))}
+  </div>
+  <div class="border-t border-white/10">
+    <p class="mx-auto max-w-[1240px] px-4 py-6 text-xs text-primary-ink/50">© {ano} {site.nome}. Todos os direitos reservados. Os textos são informativos e não substituem orientação profissional individual.</p>
+  </div>
+</footer>

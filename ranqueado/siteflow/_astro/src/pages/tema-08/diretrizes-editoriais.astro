@@ -1,0 +1,42 @@
+---
+/** Diretrizes editoriais / "Como avaliamos" (Tema 08). É para onde apontam os links "Como avaliamos" das notas. */
+import PaginaFixaT8 from '../../components/paginas/PaginaFixaT8.astro'
+import { site } from '../../config/tema-08.ts'
+import { ICONES } from '../../lib/fdf.ts'
+---
+
+<PaginaFixaT8 slug="diretrizes-editoriais" titulo="Como avaliamos os produtos"
+  metaDescription={`O método do ${site.nome}: ficha técnica conferida, avaliações de compradores, nota de 0 a 10 por critério e revisão periódica dos rankings.`}
+  descricao="O caminho de cada produto até a nota que aparece no ranking.">
+  <div class="grid gap-4 sm:grid-cols-2">
+    {site.metodologia.map((m) => (
+      <div class="rounded-[var(--radius-card)] border border-line p-5">
+        <span class="block h-8 w-8 text-[#9A6B05] [&_svg]:h-8 [&_svg]:w-8" set:html={ICONES[m.icone] ?? ICONES.check} />
+        <h2 class="mt-3 font-display text-lg font-bold text-ink">{m.titulo}</h2>
+        <p class="mt-1.5 text-sm leading-relaxed text-ink-muted">{m.descricao}</p>
+      </div>
+    ))}
+  </div>
+
+  <div class="article-body mt-12">
+    <h2>Como um produto entra no ranking</h2>
+    <p>Partimos dos modelos mais vendidos e mais procurados da categoria nas principais lojas. Ficam de fora os que não têm ficha técnica oficial completa ou que têm poucas avaliações de compradores para formar uma opinião.</p>
+
+    <h2>Como a nota é calculada</h2>
+    <p>Cada categoria tem seus critérios — numa air fryer, por exemplo, capacidade, facilidade de limpeza, consumo e acabamento. Cada produto recebe uma nota de 0 a 10 em cada critério, e a nota geral é a média ponderada, com mais peso no que mais importa para o uso real.</p>
+    <p>A nota por critério aparece na página de análise de cada produto, junto com o texto que a justifica.</p>
+
+    <h2>O que não fazemos</h2>
+    <ul>
+      <li>Não aceitamos pagamento para incluir ou subir um produto.</li>
+      <li>Não escondemos defeitos: todo produto tem a lista de contras.</li>
+      <li>Não dizemos que testamos em laboratório o que não testamos. Quando a análise é baseada em especificações e avaliações, isso está escrito.</li>
+    </ul>
+
+    <h2>Atualização</h2>
+    <p>Preço e disponibilidade mudam toda semana. Os rankings são revisados periodicamente e a data da última atualização aparece no topo de cada página.</p>
+
+    <h2>Encontrou um erro?</h2>
+    <p>Escreva para <a href={`mailto:${site.nap.email}`}>{site.nap.email}</a>. Corrigimos e registramos a data da correção.</p>
+  </div>
+</PaginaFixaT8>

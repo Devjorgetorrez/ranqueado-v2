@@ -1,0 +1,59 @@
+{
+  "id": "veredito-reviews",
+  "nome": "Veredito Reviews",
+  "versao": "1.0.0",
+  "produto": "ranqueado",
+  "descricao": "Tema de referência para Blog FDF (review de produto + link de afiliado). Grafite profundo com âmbar só no botão de compra, tipografia Bitter + Inter.",
+  "para_nichos": ["blog-fdf", "review-de-produto", "afiliado-amazon", "afiliado-mercado-livre", "comparativo-de-produtos"],
+  "rota_base": "/tema-08",
+  "escopo_tokens": "html[data-tema=\"tema-08\"]",
+
+  "tokens": {
+    "primary":     "#1C2433",
+    "primary-ink": "#FFFFFF",
+    "secondary":   "#0F1520",
+    "accent":      "#F2A516",
+    "ink":         "#161B26",
+    "ink-muted":   "#5B6475",
+    "surface":     "#FFFFFF",
+    "surface-2":   "#F4F5F7",
+    "line":        "#E2E5EB",
+    "success":     "#15803D",
+    "danger":      "#DC2626"
+  },
+
+  "tipografia": {
+    "display": "Bitter",
+    "body":    "Inter",
+    "pesos":   { "display": [600, 700, 800], "body": [400, 500, 600, 700] }
+  },
+
+  "radius":    { "card": "14px", "btn": "10px", "pill": "999px" },
+  "densidade": "confortavel",
+  "chrome": { "header": "CabecalhoT8", "footer": "RodapeT8" },
+
+  "logica_do_modelo": {
+    "resumo": "O leitor chega pelo Google procurando 'melhor X' e quer decidir rápido. A página entrega a decisão em camadas: tabela rápida com o botão da loja, tabela comparativa, e só depois a análise de cada produto.",
+    "diferenca_para_os_demais": "Os temas 03 a 07 vendem o serviço do próprio cliente. Aqui o site não vende nada: indica produtos de terceiros e é pago por comissão de afiliado. O produto é uma entidade própria (content/produtos), reaproveitada no ranking, na review e no comparativo.",
+    "marcas_do_nicho": [
+      "Tabela rápida com botão direto para a loja (link de afiliado, rel=sponsored)",
+      "Bloco por produto: descrição, prós e contras, ficha técnica, 'Confira o preço'",
+      "Página pilar por categoria ligando rankings, reviews e guias",
+      "Comparativo A vs B com vencedor por critério",
+      "Assinatura do autor com página própria e redes sociais",
+      "Página de divulgação de afiliados"
+    ]
+  },
+
+  "paginas": {
+    "home":        { "rota": "/tema-08" },
+    "categoria":   { "rota": "/tema-08/<categoria>", "componente": "CategoriaDetalheT8" },
+    "ranking":     { "rota": "/tema-08/<post>", "componente": "PostDetalheT8", "tipo": "ranking" },
+    "guia":        { "rota": "/tema-08/<post>", "componente": "PostDetalheT8", "tipo": "guia" },
+    "review":      { "rota": "/tema-08/<produto>", "componente": "ProdutoDetalheT8" },
+    "comparativo": { "rota": "/tema-08/<a>-vs-<b>", "componente": "ComparativoDetalheT8" },
+    "comparar":    { "rota": "/tema-08/comparar", "noindex": true },
+    "autor":       { "rota": "/tema-08/autor/<slug>" },
+    "fixas":       ["sobre", "contato", "divulgacao-de-afiliados", "diretrizes-editoriais", "politica-de-privacidade", "termos-de-uso", "blog"]
+  }
+}

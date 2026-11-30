@@ -1,0 +1,80 @@
+---
+/**
+ * Comentários do artigo (Tema 09), como no iDinheiro: os leitores escrevem
+ * e a redação responde.
+ *
+ * O site é estático, então o comentário NÃO aparece na hora:
+ *  1. o leitor envia pelo formulário -> chega no painel como envio do tipo
+ *     `comentario` (POST /api/submissao, o mesmo do contato);
+ *  2. alguém aprova no painel -> o comentário entra em `comentarios:` do
+ *     post (nome, data, texto e, se houver, a resposta da redação);
+ *  3. o site é publicado de novo e o comentário aparece aqui.
+ * O e-mail do leitor nunca é publicado.
+ */
+interface Props {
+  slug:        string
+  comentarios: { nome: string; data: string; texto: string; resposta?: string }[]
+  nomeSite:    string
+}
+const { slug, comentarios, nomeSite } = Astro.props
+const fmt = (iso: string) => {
+  const d = new Date(iso + 'T12:00:00')
+  return isNaN(d.getTime()) ? iso : new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short', year: 'numeric' }).format(d)
+}
+---
+
+<section class="mt-12" aria-labelledby="comentarios">
+  <h2 id="comentarios" class="titulo-caixa text-[1.7rem] font-semibold text-ink">
+    Comentários {comentarios.length > 0 && <span class="text-ink-muted">({comentarios.length})</span>}
+  </h2>
+
+  {comentarios.length > 0 && (
+    <ul class="mt-4 divide-y divide-line border-y border-line">
+      {comentarios.map((c) => (
+        <li class="py-5">
+          <div class="flex items-baseline justify-between gap-4">
+            <p class="font-semibold text-ink">{c.nome}</p>
+            <p class="shrink-0 text-xs text-ink-muted">{fmt(c.data)}</p>
+          </div>
+          <p class="mt-1.5 leading-relaxed text-ink/85">{c.texto}</p>
+          {c.resposta && (
+            <div class="mt-3 border-l-2 border-accent bg-surface-2 px-4 py-3">
+              <p class="text-xs font-semibold uppercase tracking-wide text-accent">Resposta da redação {nomeSite}</p>
+              <p class="mt-1 text-sm leading-relaxed text-ink/85">{c.resposta}</p>
+            </div>
+          )}
+        </li>
+      ))}
+    </ul>
+  )}
+
+  <form data-lf-form data-formulario-id="comentario" class="mt-6 grid gap-3 bg-surface-2 p-5 sm:grid-cols-2 sm:p-6">
+    <p class="sm:col-span-2 font-display text-lg font-semibold uppercase tracking-wide text-ink">Deixe seu comentário</p>
+    <p class="sm:col-span-2 -mt-1 text-sm text-ink-muted">Os comentários passam por moderação antes de aparecer. Seu e-mail não é publicado.</p>
+    <input type="hidden" name="artigo" value={slug} />
+    <input type="text" name="_hp" tabindex="-1" autocomplete="off" class="hidden" aria-hidden="true" />
+    <label class="text-sm text-ink">Nome
+      <input name="nome" type="text" autocomplete="name" class="mt-1 w-full rounded-[var(--radius-btn)] border border-line bg-surface px-3 py-2.5 text-ink" />
+    </label>
+    <label class="text-sm text-ink">E-mail
+      <input name="email" type="email" autocomplete="email" class="mt-1 w-full rounded-[var(--radius-btn)] border border-line bg-surface px-3 py-2.5 text-ink" />
+    </label>
+    <label class="text-sm text-ink sm:col-span-2">Comentário
+      <textarea name="mensagem" rows="4" data-lf-obrigatorio class="mt-1 w-full rounded-[var(--radius-btn)] border border-line bg-surface px-3 py-2.5 text-ink"></textarea>
+    </label>
+    <label class="flex items-start gap-2 text-xs text-ink-muted sm:col-span-2">
+      <input type="checkbox" name="lgpd" class="mt-0.5" />
+      <span>Concordo com o uso destes dados para moderar e publicar meu comentário, conforme a <a href="/tema-09/politica-de-privacidade" class="text-accent underline">Política de Privacidade</a>.</span>
+    </label>
+    <div class="sm:col-span-2 flex flex-wrap items-center gap-4">
+      <button type="submit" class="rounded-[var(--radius-btn)] bg-ink px-6 py-3 font-display text-sm font-semibold uppercase tracking-wide text-primary-ink">Enviar comentário</button>
+      <p data-lf-status class="text-sm text-ink-muted" role="status" tabindex="-1"></p>
+    </div>
+    <div data-lf-sucesso data-lf-manter hidden tabindex="-1" class="sm:col-span-2">
+      <p data-lf-msg class="font-semibold text-ink">Comentário enviado! Ele aparece aqui depois da moderação.</p>
+      <a data-lf-wa hidden></a>
+    </div>
+  </form>
+</section>
+
+<script>import '../../scripts/form-contato.ts'</script>

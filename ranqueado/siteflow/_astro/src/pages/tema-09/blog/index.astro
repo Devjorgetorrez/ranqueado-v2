@@ -1,0 +1,14 @@
+---
+import ListaFeedT9 from '../../../components/paginas/ListaFeedT9.astro'
+import { site } from '../../../config/tema-09.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../../lib/publicacao.ts'
+import { ordenarPosts, cartao, paginar } from '../../../lib/lume.ts'
+
+const autores = await getCollection('autoresT9')
+const categorias = await getCollection('categoriasT9')
+const posts = ordenarPosts(await getCollection('postsT9', ehPublicado))
+const paginas = paginar(posts.map((p) => cartao(p, categorias, autores, site.rotaBase)), site.postsPorPagina)
+---
+
+<ListaFeedT9 n={1} itens={paginas[0]} total={paginas.length} />

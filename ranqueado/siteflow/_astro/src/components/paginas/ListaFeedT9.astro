@@ -1,0 +1,45 @@
+---
+/**
+ * Página N do feed geral (Tema 09): /blog é a 1, /pagina/2, /pagina/3…
+ * É a página que a rolagem infinita busca. Também funciona sozinha (sem
+ * JavaScript e para o Google seguir). Da 2 em diante fica fora do índice
+ * (noindex, follow): são listas repetidas, o que importa é o post.
+ */
+import Tema09Base from '../../layouts/Tema09Base.astro'
+import CabecalhoT9 from './CabecalhoT9.astro'
+import RodapeT9 from './RodapeT9.astro'
+import FeedT9 from './FeedT9.astro'
+import LateralT9 from './LateralT9.astro'
+import { site } from '../../config/tema-09.ts'
+import type { CartaoPost } from '../../lib/lume.ts'
+import { hrefPagina } from '../../lib/lume.ts'
+
+interface Props { n: number; itens: CartaoPost[]; total: number }
+const { n, itens, total } = Astro.props
+const canonical = n <= 1 ? `${site.dominio}/blog/` : `${site.dominio}/pagina/${n}/`
+const titulo = n <= 1 ? `Últimas — ${site.nome}` : `Últimas, página ${n} — ${site.nome}`
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'CollectionPage', '@id': `${canonical}#webpage`, url: canonical, name: titulo, inLanguage: 'pt-BR', isPartOf: { '@id': `${site.dominio}/#website` } },
+  ],
+}
+---
+
+<Tema09Base titulo={titulo} metaDescription={`Os textos mais recentes da ${site.nome}, do mais novo para o mais antigo. ${site.descricao}`.slice(0, 160)}
+  canonical={canonical} noindex={n > 1} jsonLd={jsonLd} nodeId="feed">
+  <CabecalhoT9 />
+  <div class="mx-auto grid max-w-[1240px] gap-12 px-4 py-10 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div class="min-w-0">
+      <h1 class="titulo-caixa border-b-2 border-ink pb-4 text-[clamp(2.2rem,5vw,3.2rem)] font-semibold leading-none text-ink">
+        Últimas{n > 1 && <span class="text-ink-muted"> · página {n}</span>}
+      </h1>
+      <FeedT9 itens={itens} pagina={n} proxima={n < total ? hrefPagina(site.rotaBase, n + 1) : ''} />
+      {n > 1 && (
+        <p class="mt-4 text-sm"><a href={hrefPagina(site.rotaBase, n - 1)} class="text-ink underline">← Página anterior</a></p>
+      )}
+    </div>
+    <LateralT9 />
+  </div>
+  <RodapeT9 />
+</Tema09Base>

@@ -1,0 +1,18 @@
+---
+import PaginaFixaT9 from '../../components/paginas/PaginaFixaT9.astro'
+import FormContato from '../../components/blocos/FormContato.astro'
+import { site } from '../../config/tema-09.ts'
+---
+
+<PaginaFixaT9 slug="contato" titulo="Contato" tipoSchema="ContactPage"
+  metaDescription={`Fale com a redação da ${site.nome}: sugestão de pauta, correção de informação, publicidade ou parceria.`}
+  descricao="Sugestão de pauta, correção, publicidade ou parceria.">
+  <div class="article-body">
+    <p>Respondemos em até dois dias úteis. Se encontrou um erro, diga em qual texto e o que está errado: corrigimos e registramos a correção.</p>
+  </div>
+  <div slot="largo">
+    <FormContato variante="institucional" eyebrow="Fale com a redação" titulo="Envie sua mensagem"
+      descricao="Preencha o formulário ou escreva direto para o nosso e-mail."
+      email={site.nap.email} assuntos={['Sugestão de pauta', 'Correção de informação', 'Publicidade', 'Outro assunto']} />
+  </div>
+</PaginaFixaT9>

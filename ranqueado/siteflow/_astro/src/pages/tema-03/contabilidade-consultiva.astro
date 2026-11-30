@@ -1,0 +1,256 @@
+---
+/**
+ * Página pilar (guia) do Tema 03. Textos, corpo editorial e etapas vêm de
+ * `site.textos.pilar` — o nome do arquivo é a rota da demonstração.
+ * Composição obrigatória (item B): Depoimentos + NAP completo + mapa embedado.
+ */
+import Tema03Base  from '../../layouts/Tema03Base.astro'
+import Header      from '../../components/blocos/Header.astro'
+import Hero        from '../../components/blocos/Hero.astro'
+import Servicos    from '../../components/blocos/Servicos.astro'
+import Abordagem   from '../../components/blocos/Abordagem.astro'
+import Prova       from '../../components/blocos/Prova.astro'
+import Depoimentos from '../../components/blocos/Depoimentos.astro'
+import Faq         from '../../components/blocos/Faq.astro'
+import Localizacao from '../../components/blocos/Localizacao.astro'
+import PostLista   from '../../components/blocos/PostLista.astro'
+import Cta         from '../../components/blocos/Cta.astro'
+import BuscasFrequentes from '../../components/blocos/BuscasFrequentes.astro'
+import Footer      from '../../components/blocos/Footer.astro'
+import { site }    from '../../config/tema-03.ts'
+import { tituloOuPadrao, metaOuPadrao } from '../../lib/paginaFixa.ts'
+import { textoCredencial } from '../../lib/schema.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado, ehServicoListavel } from '../../lib/publicacao.ts'
+import { nomeAutor } from '../../lib/autores.ts'
+import { nomeCategoria } from '../../lib/categorias.ts'
+import { texto } from '../../lib/textos.ts'
+
+const servicos = (await getCollection('servicosT3', ehServicoListavel))
+  .sort((a, b) => a.data.ordem - b.data.ordem)
+  .map(s => ({
+    titulo:    s.data.titulo,
+    descricao: s.data.resumo,
+    icone:     s.data.icone ?? '',
+    imagem:    s.data.imagem,
+    imagemAlt: s.data.imagemAlt,
+    href:      `/tema-03/${s.id}`,
+    categoria: s.data.categoria,
+  }))
+
+const depoimentos = (await getCollection('depoimentosT3'))
+  .sort((a, b) => a.data.ordem - b.data.ordem)
+  .map(d => ({
+    nome:    d.data.nome,
+    cidade:  d.data.cidade,
+    servico: d.data.servico,
+    corpo:   (d.body ?? '').trim(),
+  }))
+
+const autores = await getCollection('autoresT3')
+const categorias = await getCollection('categoriasT3')
+const posts = (await getCollection('postsT3', ehPublicado))
+  .sort((a, b) => new Date(b.data.publicadoEm).getTime() - new Date(a.data.publicadoEm).getTime())
+  .map(p => ({
+    titulo:        p.data.titulo,
+    publicadoEm:   p.data.publicadoEm,
+    categoria:     nomeCategoria(p.data.categoria, categorias),
+    imagemCapa:    p.data.imagemCapa,
+    imagemCapaAlt: p.data.imagemCapaAlt, resumo: p.data.resumo,
+    autor:         nomeAutor(p.data, autores),
+    href:          `/tema-03/${p.id}`,
+  }))
+
+// Último trecho da rota = nome deste arquivo (serve com ou sem o prefixo do tema)
+const canonical = `${site.dominio}/${Astro.url.pathname.split('/').filter(Boolean).pop()}/`
+
+const t = site.textos.pilar
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type':      'WebPage',
+      '@id':        `${canonical}#webpage`,
+      url:          canonical,
+      name:         `${texto(site, t.nome)} — ${site.nome}`,
+      description:  texto(site, t.descricao),
+      about:        { '@id': `${site.dominio}/#organization` },
+      inLanguage:   'pt-BR',
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id':   `${canonical}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: `${site.dominio}/` },
+        { '@type': 'ListItem', position: 2, name: texto(site, t.nome), item: canonical },
+      ],
+    },
+    {
+      '@type': 'FAQPage',
+      '@id':   `${canonical}#faq`,
+      mainEntity: site.faq.map(f => ({
+        '@type': 'Question',
+        name: f.pergunta,
+        acceptedAnswer: { '@type': 'Answer', text: f.resposta },
+      })),
+    },
+  ],
+}
+---
+
+<Tema03Base
+  titulo={tituloOuPadrao(site, 'guia', texto(site, t.seo.titulo))}
+  metaDescription={metaOuPadrao(site, 'guia', texto(site, t.seo.metaDescription))}
+  canonical={canonical}
+  jsonLd={jsonLd}
+  nodeId="pilar"
+>
+  <Header
+    logoSrc={site.logo?.src}
+    logoAlt={site.logo?.alt}
+    variante="padrao"
+    nomeSite={site.nome}
+    telefone={site.nap.telefone}
+    whatsapp={site.nap.whatsapp}
+    nav={site.nav}
+    ctaTexto={site.textos.cabecalhoCta.texto}
+    ctaHref={site.textos.cabecalhoCta.href}
+  />
+
+  <Hero
+    variante="editorial"
+    eyebrow="Guia completo"
+    titulo={texto(site, t.hero.titulo)}
+    lead={texto(site, t.hero.lead)}
+    ctaPrimTexto={t.hero.ctaPrim.texto}
+    ctaPrimHref={t.hero.ctaPrim.href}
+    ctaSecTexto="Ver os serviços"
+    ctaSecHref="/tema-03/servicos"
+  />
+
+  {/* ── Corpo editorial do pilar ──────────────────────────────────── */}
+  <section class="py-[var(--space-section)]">
+    <div class="container-prose article-body">
+      {t.corpo.map(secao => (
+        <>
+          <h2>{texto(site, secao.titulo)}</h2>
+          {secao.paragrafos.map(p => <p>{texto(site, p)}</p>)}
+          {secao.lista && (
+            <ul>
+              {secao.lista.map(item => <li><strong>{texto(site, item.destaque)}</strong> {texto(site, item.texto)}</li>)}
+            </ul>
+          )}
+        </>
+      ))}
+    </div>
+  </section>
+
+  {/* ── Como funciona, etapa a etapa ──────────────────────────────── */}
+  <section class="bg-surface-2 py-[var(--space-section)]">
+    <div class="container-wide">
+      <h2 class="font-display text-[clamp(1.375rem,2.5vw,1.875rem)] font-bold text-secondary">
+        {texto(site, t.etapas.titulo)}
+      </h2>
+      <p class="mt-3 max-w-[62ch] text-ink-muted">
+        {texto(site, t.etapas.descricao)}
+      </p>
+
+      <ol class="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {t.etapas.itens.map(e => (
+          <li class="rounded-[var(--radius-card)] border border-line bg-surface p-6">
+            <span class="font-display text-2xl font-bold text-primary/30">{e.n}</span>
+            <h3 class="mt-2 font-display text-base font-bold text-secondary">{e.titulo}</h3>
+            <p class="mt-2 text-sm leading-relaxed text-ink-muted">{e.corpo}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <Servicos
+    variante="grade"
+    titulo={texto(site, t.servicos.titulo)}
+    descricao={texto(site, t.servicos.descricao)}
+    itens={servicos}
+  />
+
+  <Abordagem
+    titulo={texto(site, t.abordagem.titulo)}
+    descricao={texto(site, t.abordagem.descricao)}
+    itens={site.setores}
+  />
+
+  <Prova
+    titulo={texto(site, t.provaTitulo)}
+    itens={site.diferenciais}
+  />
+
+  {/* Item B — depoimentos obrigatórios nesta página */}
+  <Depoimentos
+    titulo={texto(site, t.depoimentosTitulo)}
+    itens={depoimentos}
+  />
+
+  <Faq
+    variante="duas-colunas"
+    titulo={texto(site, t.faqTitulo)}
+    itens={site.faq}
+  />
+
+  {/* Item B — NAP completo + mapa embedado obrigatórios nesta página */}
+  <Localizacao
+    titulo="Onde estamos"
+    descricao={texto(site, t.localizacaoDescricao)}
+    logradouro={site.nap.logradouro}
+    complemento={site.nap.complemento}
+    bairro={site.nap.bairro}
+    cidade={site.nap.cidade}
+    uf={site.nap.uf}
+    cep={site.nap.cep}
+    telefone={site.nap.telefone}
+    whatsapp={site.nap.whatsapp}
+    email={site.nap.email}
+    horarios={site.horarios}
+    mapaSrc={site.mapaSrc}
+    mapaHref={`https://maps.google.com/?q=${encodeURIComponent(site.nap.enderecoFormatado)}`}
+  />
+
+  <PostLista
+    variante="grade"
+    titulo="Continue lendo"
+    posts={posts}
+    verMaisHref="/tema-03/blog"
+  />
+
+  <Cta
+    variante="padrao"
+    titulo={texto(site, t.cta.titulo)}
+    descricao={texto(site, t.cta.descricao)}
+    ctaPrimTexto={t.cta.primTexto}
+    ctaPrimHref="/tema-03/contato"
+    ctaSecTexto="Falar no WhatsApp"
+    ctaSecHref={`https://wa.me/${site.nap.whatsapp}`}
+    nota="Sem custo e sem compromisso de contratação."
+  />
+
+  <BuscasFrequentes titulo="Buscas relacionadas" itens={site.buscasFrequentes} />
+
+  <Footer
+    logoSrc={site.logo?.src}
+    logoAlt={site.logo?.alt}
+    credencial={textoCredencial(site)}
+    variante="colunas"
+    nomeSite={site.nome}
+    slogan={site.slogan}
+    telefone={site.nap.telefone}
+    email={site.nap.email}
+    endereco={`${site.nap.logradouro}, ${site.nap.complemento}`}
+    cidade={`${site.nap.bairro}, ${site.nap.cidade} — ${site.nap.uf}`}
+    cnpj={site.cnpj}
+    anoFundacao={site.anoFundacao}
+    redes={site.redes}
+    nav={site.nav}
+    colunas={site.navFooterColunas}
+  />
+</Tema03Base>

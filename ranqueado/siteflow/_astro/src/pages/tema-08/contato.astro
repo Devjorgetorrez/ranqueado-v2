@@ -1,0 +1,19 @@
+---
+import PaginaFixaT8 from '../../components/paginas/PaginaFixaT8.astro'
+import FormContato from '../../components/blocos/FormContato.astro'
+import { site } from '../../config/tema-08.ts'
+---
+
+<PaginaFixaT8 slug="contato" titulo="Contato" tipoSchema="ContactPage"
+  metaDescription={`Fale com a equipe do ${site.nome}: sugestão de produto para analisar, correção de informação ou parceria. Respondemos em até dois dias úteis.`}
+  descricao="Sugestão de produto para analisar, correção ou parceria: escreva para a gente.">
+  <div class="article-body">
+    <p>Respondemos em até dois dias úteis. Se você encontrou um preço desatualizado ou uma informação errada em alguma análise, diga qual página e o que está errado — corrigimos e registramos a data.</p>
+    <p>Pedidos de análise paga ou de inclusão em ranking não são aceitos. Veja <a href="/tema-08/divulgacao-de-afiliados">como o site é remunerado</a>.</p>
+  </div>
+  <div slot="largo">
+    <FormContato variante="institucional" eyebrow="Fale com a gente" titulo="Envie sua mensagem"
+      descricao="Preencha o formulário ou escreva direto para o nosso e-mail."
+      email={site.nap.email} assuntos={['Sugestão de produto', 'Correção de informação', 'Parceria', 'Outro assunto']} />
+  </div>
+</PaginaFixaT8>

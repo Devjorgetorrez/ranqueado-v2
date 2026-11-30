@@ -1,0 +1,41 @@
+---
+/**
+ * Tabela comparativa do ranking (Tema 08): uma linha por produto, uma
+ * coluna por atributo da ficha técnica (lista em `tabelaAtributos` do
+ * post). A primeira coluna fica fixa ao rolar de lado no celular.
+ */
+import { fmtNota, valorFicha } from '../../lib/fdf.ts'
+
+interface Item { slug: string; dados: any }
+interface Props { itens: Item[]; atributos: string[]; titulo: string }
+
+const { itens, atributos, titulo } = Astro.props
+---
+
+<section class="mt-12" aria-labelledby="tabela-comparativa">
+  <h2 id="tabela-comparativa" class="font-display text-[1.6rem] font-bold leading-tight text-ink">{titulo}</h2>
+  <div class="mt-5 overflow-x-auto rounded-[var(--radius-card)] border border-line">
+    <table class="w-full min-w-[640px] border-collapse text-sm">
+      <thead>
+        <tr class="bg-primary text-left text-primary-ink">
+          <th scope="col" class="sticky left-0 z-10 bg-primary px-4 py-3 font-semibold">Produto</th>
+          <th scope="col" class="px-4 py-3 font-semibold">Nota</th>
+          {atributos.map((a) => <th scope="col" class="px-4 py-3 font-semibold">{a}</th>)}
+          <th scope="col" class="px-4 py-3 font-semibold">Preço</th>
+        </tr>
+      </thead>
+      <tbody>
+        {itens.map((it, i) => (
+          <tr class:list={['border-t border-line', i % 2 ? 'bg-surface-2' : 'bg-surface']}>
+            <th scope="row" class:list={['sticky left-0 z-10 px-4 py-3 text-left font-semibold text-ink', i % 2 ? 'bg-surface-2' : 'bg-surface']}>
+              <a href={`#${it.slug}`} class="text-ink no-underline hover:text-primary">{it.dados.nome}</a>
+            </th>
+            <td class="px-4 py-3 font-bold text-ink">{fmtNota(it.dados.nota)}</td>
+            {atributos.map((a) => <td class="px-4 py-3 text-ink/85">{valorFicha(it.dados.ficha, a)}</td>)}
+            <td class="whitespace-nowrap px-4 py-3 text-ink/85">{it.dados.preco || '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</section>

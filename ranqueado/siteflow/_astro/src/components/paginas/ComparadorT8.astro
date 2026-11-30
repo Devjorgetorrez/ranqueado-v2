@@ -1,0 +1,71 @@
+---
+/**
+ * Seletor "Compare dois produtos" (Tema 08). O leitor escolhe A e B e vai
+ * para a página comparativa. Se o par tem página própria (/a-vs-b, que
+ * entra no Google), vai para ela; senão abre /comparar?a=..&b=.. (página
+ * montada no navegador, fora do índice).
+ */
+import { ICONES } from '../../lib/fdf.ts'
+
+interface Props {
+  produtos:    { slug: string; nome: string }[]
+  paginas:     Record<string, string>   // "a|b" (ordenado) -> href da página estática
+  titulo?:     string
+  descricao?:  string
+  inicialA?:   string
+  inicialB?:   string
+}
+
+const {
+  produtos, paginas,
+  titulo = 'Compare dois produtos lado a lado',
+  descricao = 'Escolha dois modelos e veja ficha técnica, notas por critério, prós e contras na mesma tela.',
+  inicialA, inicialB,
+} = Astro.props
+const a0 = inicialA ?? produtos[0]?.slug
+const b0 = inicialB ?? produtos[1]?.slug
+---
+
+{produtos.length >= 2 && (
+  <section class="comparador-t8 mt-12 rounded-[var(--radius-card)] bg-primary p-6 text-primary-ink sm:p-8" data-paginas={JSON.stringify(paginas)} data-base="/tema-08/comparar">
+    <div class="flex items-start gap-3">
+      <span class="mt-1 h-6 w-6 shrink-0 text-accent [&_svg]:h-6 [&_svg]:w-6" set:html={ICONES.comparar} />
+      <div>
+        <h2 class="font-display text-xl font-bold leading-tight text-primary-ink sm:text-2xl">{titulo}</h2>
+        <p class="mt-1.5 text-sm text-primary-ink/70">{descricao}</p>
+      </div>
+    </div>
+    <form class="mt-6 grid gap-3 sm:grid-cols-[1fr_auto_1fr_auto] sm:items-center">
+      <label class="sr-only" for="cmp-a">Primeiro produto</label>
+      <select id="cmp-a" name="a" class="w-full rounded-[var(--radius-btn)] border-0 bg-white px-4 py-3 text-sm text-ink">
+        {produtos.map((p) => <option value={p.slug} selected={p.slug === a0}>{p.nome}</option>)}
+      </select>
+      <span class="text-center text-xs font-bold uppercase text-primary-ink/60">vs</span>
+      <label class="sr-only" for="cmp-b">Segundo produto</label>
+      <select id="cmp-b" name="b" class="w-full rounded-[var(--radius-btn)] border-0 bg-white px-4 py-3 text-sm text-ink">
+        {produtos.map((p) => <option value={p.slug} selected={p.slug === b0}>{p.nome}</option>)}
+      </select>
+      <button type="submit" class="rounded-[var(--radius-btn)] bg-accent px-6 py-3 text-sm font-bold text-secondary transition-transform hover:-translate-y-0.5">Comparar</button>
+    </form>
+    <p class="cmp-erro mt-3 hidden text-sm text-accent" role="alert">Escolha dois produtos diferentes.</p>
+  </section>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('.comparador-t8').forEach((el) => {
+    const form = el.querySelector('form')
+    const erro = el.querySelector('.cmp-erro')
+    const paginas: Record<string, string> = JSON.parse(el.dataset.paginas || '{}')
+    const base = el.dataset.base || '/comparar'
+    form?.addEventListener('submit', (ev) => {
+      ev.preventDefault()
+      const fd = new FormData(form)
+      const a = String(fd.get('a') || '')
+      const b = String(fd.get('b') || '')
+      if (!a || !b || a === b) { erro?.classList.remove('hidden'); return }
+      erro?.classList.add('hidden')
+      const chave = [a, b].sort().join('|')
+      window.location.href = paginas[chave] || `${base.replace(/\/$/, '')}/?a=${encodeURIComponent(a)}&b=${encodeURIComponent(b)}`
+    })
+  })
+</script>

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin.json",
+  "name": "ranqueado",
+  "description": "Ranqueado V2 — suite de conteúdo SEO para Claude Code: Blog FDF, Blog Search, Blog Discover, Site FDF e Site Money, com site próprio (SiteFlow: blog pronto e painel), desdobramento de cada ranking em reviews e comparativos, gates de qualidade e detecção de IA em PT-BR.",
+  "version": "2.0.0",
+  "author": {
+    "name": "Jorge",
+    "email": "jorge.torrez@publicon.com.br"
+  },
+  "license": "SEE LICENSE IN LICENSE",
+  "keywords": [
+    "seo",
+    "geo",
+    "aeo",
+    "conteudo",
+    "blog",
+    "afiliado",
+    "wordpress",
+    "monetizacao",
+    "discover",
+    "portugues"
+  ]
+}

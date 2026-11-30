@@ -1,0 +1,139 @@
+---
+/**
+ * Página do autor no Tema 08 (/autor/<slug>). Foto, nome, cargo, bio,
+ * formação e especialidades, redes sociais (link para o perfil de cada
+ * rede, também no JSON-LD como sameAs) e tudo o que ele escreveu:
+ * rankings, guias e reviews.
+ */
+import Tema08Base from '../../../layouts/Tema08Base.astro'
+import CabecalhoT8 from '../../../components/paginas/CabecalhoT8.astro'
+import RodapeT8 from '../../../components/paginas/RodapeT8.astro'
+import { site } from '../../../config/tema-08.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../../lib/publicacao.ts'
+import { acharAutor, credencialDoAutor } from '../../../lib/autores.ts'
+import { resolverCategoria } from '../../../lib/categorias.ts'
+import { fmtData, produtoNoAr, REDES_ICONES, REDE_NOME, abs, montarTitulo } from '../../../lib/fdf.ts'
+
+export async function getStaticPaths() {
+  const autores = await getCollection('autoresT8')
+  return autores.filter((a) => a.data.ativo !== false).map((a) => ({ params: { slug: a.id }, props: { entry: a } }))
+}
+
+const { entry } = Astro.props
+const d = entry.data
+const canonical = `${site.dominio}/autor/${entry.id}/`
+const autores = await getCollection('autoresT8')
+const categorias = await getCollection('categoriasT8')
+
+const posts = (await getCollection('postsT8', ehPublicado)).filter((p) => acharAutor(p.data.autor, autores)?.id === entry.id)
+const produtos = (await getCollection('produtosT8')).filter(produtoNoAr)
+  .filter((p) => p.data.review !== false && acharAutor(p.data.autor, autores)?.id === entry.id)
+
+const itens = [
+  ...posts.map((p) => ({ href: `/tema-08/${p.id}`, titulo: p.data.titulo, resumo: p.data.resumo ?? '', imagem: p.data.imagemCapa, contain: false,
+    data: p.data.atualizadoEm || p.data.publicadoEm, rotulo: resolverCategoria(p.data.categoria, categorias)?.nome ?? (p.data.tipo === 'ranking' ? 'Ranking' : 'Guia') })),
+  ...produtos.map((p) => ({ href: `/tema-08/${p.id}`, titulo: `Análise: ${p.data.nome}`, resumo: p.data.resumo, imagem: p.data.imagem, contain: true,
+    data: p.data.atualizadoEm || p.data.publicadoEm || '', rotulo: 'Review' })),
+].sort((a, b) => (b.data || '').localeCompare(a.data || ''))
+
+const redes = Object.entries(d.redes ?? {}).filter(([k, v]) => v && REDE_NOME[k]) as [string, string][]
+const outrasRedes = Object.entries(d.redes ?? {}).filter(([k, v]) => v && !REDE_NOME[k]) as [string, string][]
+const credencial = credencialDoAutor(d)
+const primeiroNome = d.nome.split(' ')[0]
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'ProfilePage', '@id': `${canonical}#webpage`, url: canonical, inLanguage: 'pt-BR',
+      mainEntity: { '@id': `${canonical}#person` } },
+    { '@type': 'Person', '@id': `${canonical}#person`, name: d.nome, url: canonical,
+      ...(d.cargo ? { jobTitle: d.cargo } : {}), ...(d.foto ? { image: abs(site.dominio, d.foto) } : {}),
+      ...(d.bioCurta ? { description: d.bioCurta } : {}),
+      ...(d.especialidades.length ? { knowsAbout: d.especialidades } : {}),
+      worksFor: { '@id': `${site.dominio}/#organization` },
+      sameAs: Object.values(d.redes ?? {}).filter(Boolean) },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${site.dominio}/` },
+      { '@type': 'ListItem', position: 2, name: d.nome, item: canonical },
+    ] },
+  ],
+}
+---
+
+<Tema08Base titulo={montarTitulo(d.nome, [d.cargo ? `, ${d.cargo}` : '', ` — ${site.nome}`])} metaDescription={(d.bioCurta || `Conteúdos escritos por ${d.nome} no ${site.nome}.`).slice(0, 160)} canonical={canonical} jsonLd={jsonLd} nodeId="autor">
+  <CabecalhoT8 />
+
+  <div class="container-wide max-w-[1040px] py-10">
+    <nav class="mb-8 flex items-center gap-1.5 text-xs text-ink-muted" aria-label="Breadcrumb">
+      <a href="/tema-08" class="no-underline hover:text-ink">Início</a><span>/</span><span class="text-ink">{d.nome}</span>
+    </nav>
+
+    <div class="grid gap-10 lg:grid-cols-[1fr_280px]">
+      <header class="flex flex-col gap-6 sm:flex-row sm:items-start">
+        {d.foto
+          ? <img src={d.foto} alt={d.fotoAlt || d.nome} width="140" height="140" class="h-32 w-32 shrink-0 rounded-[var(--radius-card)] object-cover sm:h-36 sm:w-36" />
+          : <span class="grid h-32 w-32 shrink-0 place-items-center rounded-[var(--radius-card)] bg-surface-2 font-display text-5xl font-bold text-primary">{d.nome.charAt(0)}</span>}
+        <div>
+          <h1 class="font-display text-[2rem] font-bold leading-tight text-ink">{d.nome}</h1>
+          {d.cargo && <p class="mt-1 font-semibold text-[#9A6B05]">{d.cargo}</p>}
+          {credencial && <p class="mt-1 text-sm text-ink-muted">{credencial}</p>}
+          <p class="mt-4 max-w-2xl leading-relaxed text-ink/85">{d.bioLonga || d.bioCurta}</p>
+          {(d.formacao.length > 0 || d.especialidades.length > 0) && (
+            <div class="mt-5 grid gap-4 sm:grid-cols-2">
+              {d.formacao.length > 0 && (
+                <div><p class="text-xs font-bold uppercase tracking-wider text-ink-muted">Formação</p>
+                  <ul class="mt-2 space-y-1 text-sm text-ink/85">{d.formacao.map((f) => <li>{f}</li>)}</ul></div>
+              )}
+              {d.especialidades.length > 0 && (
+                <div><p class="text-xs font-bold uppercase tracking-wider text-ink-muted">Escreve sobre</p>
+                  <ul class="mt-2 flex flex-wrap gap-1.5">{d.especialidades.map((e) => <li class="rounded-[var(--radius-pill)] bg-surface-2 px-2.5 py-1 text-xs font-medium text-ink">{e}</li>)}</ul></div>
+              )}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {(redes.length > 0 || outrasRedes.length > 0 || d.email) && (
+        <aside class="h-fit rounded-[var(--radius-card)] border border-line p-5">
+          <p class="font-display font-bold text-ink">Acompanhe {primeiroNome} nas redes</p>
+          <ul class="mt-4 space-y-2">
+            {redes.map(([k, v]) => (
+              <li><a href={v} target="_blank" rel="noopener me" class="flex items-center gap-3 rounded-[var(--radius-btn)] px-2 py-1.5 text-sm text-ink no-underline hover:bg-surface-2">
+                <span class="grid h-8 w-8 place-items-center rounded-full bg-primary text-primary-ink [&_svg]:h-4 [&_svg]:w-4" set:html={REDES_ICONES[REDE_NOME[k]]} />{REDE_NOME[k]}</a></li>
+            ))}
+            {outrasRedes.map(([k, v]) => (
+              <li><a href={v} target="_blank" rel="noopener me" class="flex items-center gap-3 rounded-[var(--radius-btn)] px-2 py-1.5 text-sm text-ink no-underline hover:bg-surface-2">
+                <span class="grid h-8 w-8 place-items-center rounded-full bg-primary text-[10px] font-bold uppercase text-primary-ink">{k.slice(0, 2)}</span>{k === 'site' ? 'Site pessoal' : k === 'lattes' ? 'Currículo Lattes' : k}</a></li>
+            ))}
+            {d.email && <li><a href={`mailto:${d.email}`} class="flex items-center gap-3 rounded-[var(--radius-btn)] px-2 py-1.5 text-sm text-ink no-underline hover:bg-surface-2"><span class="grid h-8 w-8 place-items-center rounded-full bg-primary text-xs font-bold text-primary-ink">@</span>E-mail</a></li>}
+          </ul>
+        </aside>
+      )}
+    </div>
+
+    <section class="mt-14 border-t border-line pt-10">
+      <h2 class="font-display text-[1.6rem] font-bold text-ink">Conteúdos escritos por {primeiroNome}</h2>
+      {itens.length === 0 && <p class="mt-4 text-ink-muted">Nenhum conteúdo publicado ainda.</p>}
+      <ul class="mt-6 divide-y divide-line">
+        {itens.map((it) => (
+          <li>
+            <a href={it.href} class="group grid grid-cols-[110px_1fr] gap-5 py-5 no-underline sm:grid-cols-[160px_1fr]">
+              <div class="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-btn)] bg-surface-2">
+                {it.imagem && <img src={it.imagem} alt="" loading="lazy" class:list={['h-full w-full', it.contain ? 'object-contain p-3' : 'object-cover']} />}
+                <span class="absolute left-2 top-2 rounded-[var(--radius-pill)] bg-white/90 px-2 py-0.5 text-[10px] font-semibold text-ink">{it.rotulo}</span>
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-display text-lg font-bold leading-snug text-ink group-hover:text-primary">{it.titulo}</h3>
+                {it.resumo && <p class="mt-1.5 line-clamp-2 text-sm leading-relaxed text-ink-muted">{it.resumo}</p>}
+                {it.data && <p class="mt-2 text-xs text-ink-muted">Atualizado em {fmtData(it.data)}</p>}
+              </div>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </div>
+
+  <RodapeT8 />
+</Tema08Base>

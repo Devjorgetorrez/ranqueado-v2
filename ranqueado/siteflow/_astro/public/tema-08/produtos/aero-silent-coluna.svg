@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<ellipse cx="150" cy="266" rx="70" ry="8" fill="#000" opacity=".08"/>
+<rect x="143" y="160" width="14" height="96" rx="7" fill="#9CA3AF"/>
+<rect x="95" y="252" width="110" height="18" rx="9" fill="#9A3412"/>
+<circle cx="150" cy="100" r="80" fill="#fff" stroke="#9A3412" stroke-width="10"/>
+<g fill="#FDBA74" opacity=".9">
+<ellipse cx="150" cy="62" rx="16" ry="34"/><ellipse cx="183" cy="119" rx="16" ry="34" transform="rotate(120 183 119)"/><ellipse cx="117" cy="119" rx="16" ry="34" transform="rotate(240 117 119)"/>
+</g>
+<circle cx="150" cy="100" r="14" fill="#9A3412"/>
+<text x="150" y="265" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="11" font-weight="700" fill="#fff">AERO</text>
+</svg>

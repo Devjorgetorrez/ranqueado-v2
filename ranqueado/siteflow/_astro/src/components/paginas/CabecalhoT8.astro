@@ -1,0 +1,55 @@
+---
+/**
+ * Topo do Tema 08 (Blog FDF). Barra grafite fixa, logo, categorias e o
+ * atalho "Comparar". No celular o menu abre num <details> (sem JS).
+ */
+import { site } from '../../config/tema-08.ts'
+import { ICONES } from '../../lib/fdf.ts'
+
+const atual = Astro.url.pathname.replace(/\/$/, '')
+const inicial = (site.nomeBreve || site.nome).trim().charAt(0).toUpperCase()
+---
+
+<header class="sticky top-0 z-40 bg-primary text-primary-ink shadow-[0_1px_0_rgba(255,255,255,.06)]">
+  <div class="container-wide flex h-16 items-center gap-6">
+    <a href="/tema-08" class="flex shrink-0 items-center gap-2.5 no-underline" aria-label={`${site.nome} — página inicial`}>
+      {site.logo?.src
+        ? <img src={site.logo.src} alt={site.logo.alt || site.nome} class="h-9 w-auto" />
+        : (
+          <>
+            <span class="grid h-9 w-9 place-items-center rounded-full bg-accent font-display text-lg font-extrabold text-secondary">{inicial}</span>
+            <span class="font-display text-lg font-bold tracking-tight text-primary-ink">{site.nome}</span>
+          </>
+        )}
+    </a>
+
+    <nav class="ml-auto hidden items-center gap-1 lg:flex" aria-label="Principal">
+      {site.nav.map((item) => (
+        <a href={item.href}
+           class:list={[
+             'rounded-[var(--radius-btn)] px-3 py-2 text-sm font-medium no-underline transition-colors',
+             atual === item.href.replace(/\/$/, '') ? 'bg-white/10 text-primary-ink' : 'text-primary-ink/80 hover:bg-white/10 hover:text-primary-ink',
+           ]}>
+          {item.label}
+        </a>
+      ))}
+      <a href="/tema-08/comparar"
+         class="ml-2 inline-flex items-center gap-2 rounded-[var(--radius-btn)] border border-accent/70 px-3.5 py-2 text-sm font-semibold text-accent no-underline transition-colors hover:bg-accent hover:text-secondary">
+        <span class="h-4 w-4 [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.comparar} />
+        Comparar
+      </a>
+    </nav>
+
+    <details class="group relative ml-auto lg:hidden">
+      <summary class="flex cursor-pointer list-none items-center rounded-[var(--radius-btn)] p-2 text-primary-ink hover:bg-white/10 [&::-webkit-details-marker]:hidden" aria-label="Abrir menu">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </summary>
+      <div class="absolute right-0 top-12 w-64 rounded-[var(--radius-card)] border border-white/10 bg-secondary p-2 shadow-2xl">
+        {site.nav.map((item) => (
+          <a href={item.href} class="block rounded-[var(--radius-btn)] px-3 py-2.5 text-sm text-primary-ink/90 no-underline hover:bg-white/10">{item.label}</a>
+        ))}
+        <a href="/tema-08/comparar" class="mt-1 block rounded-[var(--radius-btn)] bg-accent px-3 py-2.5 text-sm font-semibold text-secondary no-underline">Comparar produtos</a>
+      </div>
+    </details>
+  </div>
+</header>

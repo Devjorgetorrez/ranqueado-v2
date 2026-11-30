@@ -1,0 +1,57 @@
+---
+/**
+ * Catálogo dos layouts de BLOG (produto Ranqueado) — só existe no motor de
+ * referência, igual ao /catalogo do Link Flow. Fonte: catalogo-layouts.json
+ * filtrado por produto = ranqueado.
+ */
+import '../styles/global.css'
+import todos from '../config/catalogo-layouts.json'
+
+const layouts = todos.filter((t) => t.produto === 'ranqueado')
+---
+
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Layouts de blog — Ranqueado</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body class="bg-surface-2 font-sans text-ink antialiased">
+  <main class="container-wide py-16">
+    <header class="mb-12 max-w-[64ch]">
+      <p class="mb-3 text-xs font-semibold uppercase tracking-widest text-ink-muted">Ranqueado</p>
+      <h1 class="text-[clamp(1.75rem,4vw,2.5rem)] font-bold leading-tight text-secondary">Layouts de blog</h1>
+      <p class="mt-4 text-base leading-relaxed text-ink-muted">
+        Abra a demonstração e navegue como um leitor. O conteúdo é fictício: marcas, produtos, preços e autores são de exemplo.
+      </p>
+    </header>
+    <ul class="m-0 grid list-none gap-6 p-0 lg:grid-cols-2 xl:grid-cols-3">
+      {layouts.map(t => (
+        <li class="flex flex-col overflow-hidden rounded-[12px] border border-line bg-surface">
+          <div class="flex h-2" aria-hidden="true">
+            <span class="flex-1" style={`background:${t.cor}`}></span>
+            <span class="w-1/4" style={`background:${t.acento}`}></span>
+          </div>
+          <div class="flex flex-1 flex-col p-7">
+            <p class="text-xs font-semibold uppercase tracking-widest" style={`color:${t.cor}`}>{t.nicho}</p>
+            <h2 class="mt-1.5 text-lg font-bold text-secondary">{t.nome}</h2>
+            <p class="mt-3 text-sm leading-relaxed text-ink-muted">{t.resumo}</p>
+            <dl class="mt-5 space-y-2 text-sm">
+              <div><dt class="text-xs uppercase tracking-wide text-ink-muted">Indicado para</dt><dd class="m-0 mt-0.5 text-ink">{t.exemplos}</dd></div>
+              <div><dt class="text-xs uppercase tracking-wide text-ink-muted">Tipografia</dt><dd class="m-0 mt-0.5 text-ink">{t.fonteTitulo} + {t.fonteCorpo}</dd></div>
+            </dl>
+            <div class="mt-auto pt-7">
+              <a href={t.rota} class="inline-block rounded-[8px] px-6 py-3 text-sm font-semibold text-white no-underline transition-opacity hover:opacity-90" style={`background:${t.cor}`}>Ver demonstração</a>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </main>
+</body>
+</html>

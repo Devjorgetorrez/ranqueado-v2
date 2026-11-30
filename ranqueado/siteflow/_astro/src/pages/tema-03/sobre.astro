@@ -1,0 +1,153 @@
+---
+import Tema03Base  from '../../layouts/Tema03Base.astro'
+import Header      from '../../components/blocos/Header.astro'
+import PageHero    from '../../components/blocos/PageHero.astro'
+import Proposito   from '../../components/blocos/Proposito.astro'
+import Pilares     from '../../components/blocos/Pilares.astro'
+import Trajetoria  from '../../components/blocos/Trajetoria.astro'
+import Equipe      from '../../components/blocos/Equipe.astro'
+import Prova       from '../../components/blocos/Prova.astro'
+import Depoimentos from '../../components/blocos/Depoimentos.astro'
+import Cta         from '../../components/blocos/Cta.astro'
+import Footer      from '../../components/blocos/Footer.astro'
+import { site }    from '../../config/tema-03.ts'
+import { tituloOuPadrao, metaOuPadrao } from '../../lib/paginaFixa.ts'
+import { texto } from '../../lib/textos.ts'
+import { textoCredencial } from '../../lib/schema.ts'
+import { getCollection } from 'astro:content'
+
+const equipe = (await getCollection('equipeT3'))
+  .sort((a, b) => a.data.ordem - b.data.ordem)
+  .map(m => ({
+    nome:          m.data.nome,
+    cargo:         m.data.cargo,
+    crm:           m.data.registro,
+    especialidade: m.data.especialidade,
+    foto:          m.data.foto,
+  }))
+
+const depoimentos = (await getCollection('depoimentosT3'))
+  .sort((a, b) => a.data.ordem - b.data.ordem)
+  .map(d => ({
+    nome:    d.data.nome,
+    cidade:  d.data.cidade,
+    servico: d.data.servico,
+    corpo:   (d.body ?? '').trim(),
+  }))
+
+const t         = site.textos.sobre
+const canonical = `${site.dominio}/sobre/`
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type':    'AboutPage',
+      '@id':      `${canonical}#webpage`,
+      url:        canonical,
+      name:       `Sobre — ${site.nome}`,
+      about:      { '@id': `${site.dominio}/#organization` },
+      inLanguage: 'pt-BR',
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id':   `${canonical}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home',  item: `${site.dominio}/` },
+        { '@type': 'ListItem', position: 2, name: 'Sobre', item: canonical },
+      ],
+    },
+  ],
+}
+---
+
+<Tema03Base
+  titulo={tituloOuPadrao(site, 'sobre', texto(site, t.seo.titulo, t.seo.tituloSemAnos))}
+  metaDescription={metaOuPadrao(site, 'sobre', texto(site, t.seo.metaDescription, t.seo.metaDescriptionSemAnos))}
+  canonical={canonical}
+  jsonLd={jsonLd}
+  nodeId="sobre"
+>
+  <Header
+    logoSrc={site.logo?.src}
+    logoAlt={site.logo?.alt}
+    variante="padrao"
+    nomeSite={site.nome}
+    telefone={site.nap.telefone}
+    whatsapp={site.nap.whatsapp}
+    nav={site.nav}
+    ctaTexto={site.textos.cabecalhoCta.texto}
+    ctaHref={site.textos.cabecalhoCta.href}
+  />
+
+  <PageHero
+    eyebrow={texto(site, t.pageHero.eyebrow)}
+    titulo={texto(site, t.pageHero.titulo, t.pageHero.tituloSemAnos)}
+    descricao={texto(site, t.pageHero.descricao)}
+  />
+
+  <Proposito
+    eyebrow="Como chegamos aqui"
+    titulo={texto(site, t.proposito.titulo)}
+    paragrafos={t.proposito.paragrafos.map(p => texto(site, p))}
+    imagemSrc={t.proposito.imagem}
+    imagemAlt={texto(site, t.proposito.imagemAlt)}
+  />
+
+  <Pilares
+    titulo="Missão, visão e valores"
+    descricao={texto(site, t.pilaresDescricao)}
+    itens={site.pilares}
+  />
+
+  <Trajetoria
+    titulo="Linha do tempo"
+    descricao={texto(site, t.trajetoriaDescricao)}
+    marcos={site.marcos}
+  />
+
+  <Equipe
+    variante="grade"
+    titulo={texto(site, t.equipe.titulo)}
+    descricao={texto(site, t.equipe.descricao)}
+    membros={equipe}
+  />
+
+  <Prova
+    titulo={texto(site, t.provaTitulo)}
+    itens={site.diferenciais}
+  />
+
+  <Depoimentos
+    titulo="O que dizem os clientes"
+    itens={depoimentos}
+  />
+
+  <Cta
+    variante="card"
+    titulo={texto(site, t.cta.titulo)}
+    descricao={texto(site, t.cta.descricao)}
+    ctaPrimTexto="Agendar conversa"
+    ctaPrimHref="/tema-03/contato"
+    ctaSecTexto="Ver os serviços"
+    ctaSecHref="/tema-03/servicos"
+  />
+
+  <Footer
+    logoSrc={site.logo?.src}
+    logoAlt={site.logo?.alt}
+    credencial={textoCredencial(site)}
+    variante="colunas"
+    nomeSite={site.nome}
+    slogan={site.slogan}
+    telefone={site.nap.telefone}
+    email={site.nap.email}
+    endereco={`${site.nap.logradouro}, ${site.nap.complemento}`}
+    cidade={`${site.nap.bairro}, ${site.nap.cidade} — ${site.nap.uf}`}
+    cnpj={site.cnpj}
+    anoFundacao={site.anoFundacao}
+    redes={site.redes}
+    nav={site.nav}
+    colunas={site.navFooterColunas}
+  />
+</Tema03Base>

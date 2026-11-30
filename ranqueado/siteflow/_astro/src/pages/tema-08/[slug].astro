@@ -1,0 +1,62 @@
+---
+/**
+ * Rota unificada do Tema 08 (Blog FDF) — URL plana, o slug decide o quê:
+ *   categoria (pilar)    /cozinha
+ *   artigo (ranking/guia) /melhor-air-fryer
+ *   review de produto    /fritel-pro-5l
+ *   comparativo          /fritel-pro-5l-vs-cozimax-turbo-4l
+ *
+ * Prioridade em caso de slug repetido: página fixa > categoria > artigo >
+ * produto > comparativo. A colisão é registrada no log do build e o item
+ * de menor prioridade sai do ar até o slug ser trocado.
+ */
+import CategoriaDetalheT8 from '../../components/paginas/CategoriaDetalheT8.astro'
+import PostDetalheT8 from '../../components/paginas/PostDetalheT8.astro'
+import ProdutoDetalheT8 from '../../components/paginas/ProdutoDetalheT8.astro'
+import ComparativoDetalheT8 from '../../components/paginas/ComparativoDetalheT8.astro'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { comparativosDeclarados, slugComparativo, produtoNoAr } from '../../lib/fdf.ts'
+
+export async function getStaticPaths() {
+  const RESERVADOS = new Set([
+    'sobre', 'contato', 'blog', 'autor', 'comparar',
+    'divulgacao-de-afiliados', 'diretrizes-editoriais',
+    'politica-de-privacidade', 'termos-de-uso',
+  ])
+  const usados = new Set<string>()
+  const livre = (slug: string, tipo: string) => {
+    if (RESERVADOS.has(slug)) { console.error(`tema-08/[slug].astro: ${tipo} "${slug}" colide com página fixa — ignorado. Troque o slug.`); return false }
+    if (usados.has(slug)) { console.error(`tema-08/[slug].astro: ${tipo} "${slug}" repete um slug já usado — ignorado. Troque o slug.`); return false }
+    usados.add(slug)
+    return true
+  }
+
+  const categorias = await getCollection('categoriasT8')
+  const posts = await getCollection('postsT8', ehPublicado)
+  const produtos = (await getCollection('produtosT8')).filter(produtoNoAr)
+  const porSlug = new Map(produtos.map((p) => [p.id, p]))
+
+  const paths: { params: { slug: string }; props: any }[] = []
+  for (const c of categorias) if (livre(c.id, 'categoria')) paths.push({ params: { slug: c.id }, props: { tipo: 'categoria', entry: c } })
+  for (const p of posts) if (livre(p.id, 'artigo')) paths.push({ params: { slug: p.id }, props: { tipo: 'post', entry: p } })
+  for (const p of produtos) {
+    if (p.data.review === false) continue
+    if (livre(p.id, 'produto')) paths.push({ params: { slug: p.id }, props: { tipo: 'produto', entry: p } })
+  }
+  for (const c of comparativosDeclarados(posts, new Set(porSlug.keys()))) {
+    const slug = slugComparativo(c.a, c.b)
+    if (livre(slug, 'comparativo')) {
+      paths.push({ params: { slug }, props: { tipo: 'comparativo', a: porSlug.get(c.a), b: porSlug.get(c.b), veredito: c.veredito, ranking: c.ranking } })
+    }
+  }
+  return paths
+}
+
+const { tipo, entry, a, b, veredito, ranking } = Astro.props
+---
+
+{tipo === 'categoria' && <CategoriaDetalheT8 entry={entry} />}
+{tipo === 'post' && <PostDetalheT8 entry={entry} />}
+{tipo === 'produto' && <ProdutoDetalheT8 entry={entry} />}
+{tipo === 'comparativo' && <ComparativoDetalheT8 a={a} b={b} veredito={veredito} ranking={ranking} />}

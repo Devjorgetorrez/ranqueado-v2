@@ -1,0 +1,35 @@
+---
+/**
+ * Rota unificada do Tema 09 (Lume) — URL plana:
+ *   editoria   /bem-estar
+ *   post       /como-dormir-melhor-no-calor
+ * Prioridade em caso de slug repetido: página fixa > editoria > post.
+ */
+import CategoriaDetalheT9 from '../../components/paginas/CategoriaDetalheT9.astro'
+import PostDetalheT9 from '../../components/paginas/PostDetalheT9.astro'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+
+export async function getStaticPaths() {
+  const RESERVADOS = new Set([
+    'sobre', 'contato', 'blog', 'autor', 'pagina', 'politica-editorial',
+    'politica-de-privacidade', 'termos-de-uso', 'rss.xml',
+  ])
+  const usados = new Set<string>()
+  const livre = (slug: string, tipo: string) => {
+    if (RESERVADOS.has(slug)) { console.error(`tema-09/[slug].astro: ${tipo} "${slug}" colide com página fixa — ignorado. Troque o slug.`); return false }
+    if (usados.has(slug)) { console.error(`tema-09/[slug].astro: ${tipo} "${slug}" repete um slug já usado — ignorado. Troque o slug.`); return false }
+    usados.add(slug)
+    return true
+  }
+  const paths: { params: { slug: string }; props: any }[] = []
+  for (const c of await getCollection('categoriasT9')) if (livre(c.id, 'editoria')) paths.push({ params: { slug: c.id }, props: { tipo: 'categoria', entry: c } })
+  for (const p of await getCollection('postsT9', ehPublicado)) if (livre(p.id, 'post')) paths.push({ params: { slug: p.id }, props: { tipo: 'post', entry: p } })
+  return paths
+}
+
+const { tipo, entry } = Astro.props
+---
+
+{tipo === 'categoria' && <CategoriaDetalheT9 entry={entry} />}
+{tipo === 'post' && <PostDetalheT9 entry={entry} />}

@@ -1,0 +1,11 @@
+---
+import PaginaFixaT8 from '../../components/paginas/PaginaFixaT8.astro'
+import ConteudoLegal from '../../components/blocos/ConteudoLegal.astro'
+import { site } from '../../config/tema-08.ts'
+---
+
+<PaginaFixaT8 slug="politica-de-privacidade" titulo="Política de Privacidade" estreita={false}
+  metaDescription={`Como o ${site.nome} trata os dados do formulário de contato, os cookies de medição e os cookies das lojas parceiras do programa de afiliados.`}
+  descricao="O que coletamos, para quê, por quanto tempo e com quem compartilhamos.">
+  <ConteudoLegal legal={site.legal as any} nomeSite={site.nome} documento="politica" />
+</PaginaFixaT8>

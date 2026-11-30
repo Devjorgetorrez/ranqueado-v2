@@ -1,0 +1,268 @@
+---
+/**
+ * Review de produto único do Tema 08, em /<slug-do-produto>.
+ * Topo com foto, nota geral, preço e "Confira o preço"; abas-âncora
+ * (Análise · Notas · Ficha técnica · Onde comprar); prós e contras,
+ * diferenciais, nota por critério com barra, ficha técnica, ofertas por
+ * loja, comparativos em que o produto aparece, FAQ e assinatura.
+ * No celular, uma barra de preço fica presa no rodapé da tela.
+ */
+import Tema08Base from '../../layouts/Tema08Base.astro'
+import CabecalhoT8 from './CabecalhoT8.astro'
+import RodapeT8 from './RodapeT8.astro'
+import AssinaturaT8 from './AssinaturaT8.astro'
+import FaqT8 from './FaqT8.astro'
+import ProsContrasT8 from './ProsContrasT8.astro'
+import { site } from '../../config/tema-08.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { resolverAutor } from '../../lib/autores.ts'
+import { resolverCategoria } from '../../lib/categorias.ts'
+import { faqJsonLd } from '../../lib/post-seo.ts'
+import {
+  mdParaHtml, fmtData, fmtNota, rotuloNota, REL_AFILIADO, ICONES,
+  slugComparativo, comparativosDeclarados, produtoNoAr, produtoJsonLd, ofertasDoProduto, montarTitulo, contemKw,
+} from '../../lib/fdf.ts'
+
+interface Props {
+  entry: Awaited<ReturnType<typeof getCollection<'produtosT8'>>>[number]
+}
+
+const { entry } = Astro.props
+const d = entry.data
+const canonical = `${site.dominio}/${entry.id}/`
+/* Review ORIGINAL do produto (desdobramento do ranking), se existir e estiver
+   publicada: traz a palavra-chave pesquisada, o título, a meta, o texto e o FAQ.
+   Sem ela, a página usa o texto do bloco do ranking (o mesmo do ranking). */
+const analise = (await getCollection('analisesT8', ehPublicado)).find((x) => x.data.produto === entry.id)
+const A = analise?.data
+/* Padrão de SEO do Ranqueado: a palavra-chave da review (kwPrimaria, ou o nome
+   do produto) entra no title, na meta, no H1, no 1º parágrafo, no 1º e no
+   último H2 e no alt da foto. O molde garante; o texto do redator completa. */
+const kw = (A?.kwPrimaria || d.kwPrimaria || d.nome).trim()
+const h1Base = A?.titulo || d.titulo || `${d.nome}: análise completa`
+const h1 = contemKw(h1Base, kw) ? h1Base : `${kw}: ${h1Base}`
+const seoTitleBase = A?.seoTitle || d.seoTitle
+const tituloSeo = seoTitleBase && contemKw(seoTitleBase, kw) ? seoTitleBase : montarTitulo(h1, [` — ${site.nome}`])
+const metaBase = A?.metaDescription || d.metaDescription || d.resumo || ''
+const meta = contemKw(metaBase, kw) ? metaBase
+  : `${kw}: análise completa com nota por critério, prós, contras, ficha técnica e onde comprar pelo melhor preço.`.slice(0, 165)
+const resumoKw = d.resumo && !contemKw(d.resumo, kw) ? `${kw}: ${d.resumo}` : (d.resumo || `${kw}: veja a nossa análise completa, com nota, prós, contras e ficha técnica.`)
+const altFoto = contemKw(d.imagemAlt, kw) ? d.imagemAlt! : `Foto do produto ${kw}`
+const dataAtual = fmtData(A?.atualizadoEm || A?.publicadoEm || d.atualizadoEm || d.publicadoEm)
+const faqPagina = A?.faq.length ? A.faq : d.faq
+
+const autores = await getCollection('autoresT8')
+const autor = resolverAutor({ autor: d.autor }, autores, '/tema-08')
+const categorias = await getCollection('categoriasT8')
+const categoria = resolverCategoria(d.categoria, categorias, '/tema-08')
+const descricaoHtml = await mdParaHtml(analise ? analise.body : entry.body)
+
+const ofertas = ofertasDoProduto(d)
+const principal = ofertas[0]
+
+/* Rankings em que o produto aparece, e comparativos com ele */
+const posts = await getCollection('postsT8', ehPublicado)
+const rankings = posts.filter((p) => p.data.tipo === 'ranking' && p.data.produtos.some((r) => r.produto === entry.id))
+const produtos = (await getCollection('produtosT8')).filter(produtoNoAr)
+const nomes = new Map(produtos.map((p) => [p.id, p.data.nome]))
+const comparativos = comparativosDeclarados(posts, new Set(produtos.map((p) => p.id)))
+  .filter((c) => c.a === entry.id || c.b === entry.id)
+
+const faqNode = faqJsonLd(faqPagina, canonical)
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: h1, inLanguage: 'pt-BR',
+      isPartOf: { '@id': `${site.dominio}/#website` }, breadcrumb: { '@id': `${canonical}#breadcrumb` },
+      mainEntity: { '@id': `${canonical}#product` },
+      ...(d.atualizadoEm || d.publicadoEm ? { dateModified: d.atualizadoEm || d.publicadoEm } : {}),
+    },
+    produtoJsonLd(entry, site.dominio, autor),
+    ...(faqNode ? [faqNode] : []),
+    {
+      '@type': 'BreadcrumbList', '@id': `${canonical}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${site.dominio}/` },
+        ...(categoria ? [{ '@type': 'ListItem', position: 2, name: categoria.nome, item: `${site.dominio}/${d.categoria}/` }] : []),
+        { '@type': 'ListItem', position: categoria ? 3 : 2, name: d.nome, item: canonical },
+      ],
+    },
+  ],
+}
+
+const abas = [
+  { id: 'analise', rotulo: 'Análise' },
+  ...(d.criterios.length ? [{ id: 'notas', rotulo: 'Notas' }] : []),
+  ...(d.ficha.length ? [{ id: 'ficha', rotulo: 'Ficha técnica' }] : []),
+  ...(ofertas.length ? [{ id: 'onde-comprar', rotulo: 'Onde comprar' }] : []),
+]
+---
+
+<Tema08Base titulo={tituloSeo} metaDescription={meta} canonical={canonical} noindex={d.noindex} jsonLd={jsonLd} ogTipo="article" nodeId="produto">
+  <CabecalhoT8 />
+
+  <article>
+    <header class="bg-primary text-primary-ink">
+      <div class="container-wide max-w-[1040px] pb-10 pt-8">
+        <nav class="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-primary-ink/60" aria-label="Breadcrumb">
+          <a href="/tema-08" class="text-primary-ink/60 no-underline hover:text-primary-ink">Início</a>
+          {categoria && (<><span>/</span>{categoria.href ? <a href={categoria.href} class="text-primary-ink/60 no-underline hover:text-primary-ink">{categoria.nome}</a> : <span>{categoria.nome}</span>}</>)}
+          {rankings[0] && (<><span>/</span><a href={`/tema-08/${rankings[0].id}`} class="text-primary-ink/60 no-underline hover:text-primary-ink">{rankings[0].data.titulo}</a></>)}
+          <span>/</span><span class="text-primary-ink/85">{d.nome}</span>
+        </nav>
+        <h1 data-kw={kw} data-tipo="review" class="font-display text-[clamp(1.75rem,4vw,2.6rem)] font-bold leading-[1.15] text-primary-ink">{h1}</h1>
+        <p class="mt-3 max-w-3xl text-base leading-relaxed text-primary-ink/80">{resumoKw}</p>
+        <div class="mt-4"><AssinaturaT8 autor={autor} variante="byline" data={dataAtual} /></div>
+
+        <div class="mt-8 grid gap-4 md:grid-cols-[240px_1fr_1fr]">
+          <div class="grid aspect-square place-items-center rounded-[var(--radius-card)] bg-white p-5">
+            {d.imagem && <img src={d.imagem} alt={altFoto} width="240" height="240" class="max-h-full w-auto object-contain" loading="eager" />}
+          </div>
+          <div class="flex flex-col justify-center gap-4 rounded-[var(--radius-card)] border border-white/10 bg-white/5 p-6">
+            <div class="flex items-center gap-4">
+              <span class="grid h-20 w-20 shrink-0 place-items-center rounded-full border-4 border-accent font-display text-2xl font-extrabold text-primary-ink" aria-label={`Nota ${fmtNota(d.nota)} de 10`}>{fmtNota(d.nota)}</span>
+              <div>
+                <p class="font-display text-lg font-bold text-primary-ink">{rotuloNota(d.nota)}</p>
+                <p class="text-sm text-primary-ink/70">Nota {site.nomeBreve}, de 0 a 10</p>
+              </div>
+            </div>
+            {d.avaliacaoLoja && (
+              <p class="text-sm text-primary-ink/75">Compradores: {String(d.avaliacaoLoja.media).replace('.', ',')} ★ em {d.avaliacaoLoja.total.toLocaleString('pt-BR')} avaliações{d.avaliacaoLoja.fonte ? ` (${d.avaliacaoLoja.fonte})` : ''}</p>
+            )}
+          </div>
+          {principal && (
+            <div class="flex flex-col justify-center gap-3 rounded-[var(--radius-card)] border border-white/10 bg-white/5 p-6">
+              <p class="text-xs uppercase tracking-wider text-primary-ink/60">Encontrado por</p>
+              <p class="font-display text-3xl font-bold text-primary-ink">{principal.preco || 'Ver na loja'}</p>
+              <a href={principal.link} target="_blank" rel={REL_AFILIADO}
+                 class="inline-flex items-center justify-center gap-2 rounded-[var(--radius-btn)] bg-accent px-5 py-3.5 font-bold text-secondary no-underline transition-transform hover:-translate-y-0.5">
+                Confira o preço{principal.loja ? ` na ${principal.loja}` : ''} <span class="h-4 w-4 [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.externo} />
+              </a>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+
+    <nav class="sticky top-16 z-30 border-b border-line bg-surface/95 backdrop-blur" aria-label="Seções da análise">
+      <div class="container-wide flex max-w-[1040px] gap-1 overflow-x-auto">
+        {abas.map((a) => (
+          <a href={`#${a.id}`} class="whitespace-nowrap border-b-2 border-transparent px-4 py-3 text-sm font-medium text-ink-muted no-underline hover:border-accent hover:text-ink">{a.rotulo}</a>
+        ))}
+      </div>
+    </nav>
+
+    <div class="container-wide max-w-[860px] pb-24 pt-10 md:pb-16">
+      <p data-seo-ignorar class="mb-8 rounded-[var(--radius-btn)] bg-surface-2 px-4 py-3 text-xs leading-relaxed text-ink-muted">
+        {site.avisoAfiliado} <a href="/tema-08/divulgacao-de-afiliados" class="text-ink underline underline-offset-2">Como funciona</a>
+      </p>
+
+      <section id="analise" class="scroll-mt-32">
+        <h2 class="font-display text-[1.6rem] font-bold text-ink">Análise do {kw}</h2>
+        {descricaoHtml && <div class="article-body mt-4" set:html={descricaoHtml} />}
+      </section>
+
+      <section class="mt-10" aria-label="Prós e contras">
+        <ProsContrasT8 pros={d.pros} contras={d.contras} />
+      </section>
+
+      {d.destaques.length > 0 && (
+        <section class="mt-10">
+          <h2 class="font-display text-[1.4rem] font-bold text-ink">Principais diferenciais</h2>
+          <ul class="mt-4 space-y-2">
+            {d.destaques.map((t) => <li class="flex gap-2 text-ink/90"><span class="mt-1 h-4 w-4 shrink-0 text-success [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.check} />{t}</li>)}
+          </ul>
+        </section>
+      )}
+
+      {d.criterios.length > 0 && (
+        <section id="notas" class="mt-12 scroll-mt-32 rounded-[var(--radius-card)] border border-line p-6">
+          <h2 class="font-display text-[1.4rem] font-bold text-ink">Nota por critério</h2>
+          <p class="mt-1 text-sm text-ink-muted">Nota geral {fmtNota(d.nota)}: média ponderada dos critérios abaixo. <a href="/tema-08/diretrizes-editoriais" class="text-ink underline underline-offset-2">Como avaliamos</a></p>
+          <div class="mt-5 space-y-5">
+            {d.criterios.map((c) => (
+              <div>
+                <div class="flex items-baseline justify-between gap-4">
+                  <span class="font-semibold text-ink">{c.nome}</span>
+                  <span class="font-bold text-ink">{fmtNota(c.nota)}<span class="text-sm font-normal text-ink-muted">/10</span></span>
+                </div>
+                <div class="mt-1.5 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                  <div class="h-full rounded-full bg-accent" style={`width:${Math.max(0, Math.min(100, c.nota * 10))}%`} />
+                </div>
+                {c.texto && <p class="mt-2 text-sm leading-relaxed text-ink/80">{c.texto}</p>}
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {d.ficha.length > 0 && (
+        <section id="ficha" class="mt-12 scroll-mt-32">
+          <h2 class="font-display text-[1.4rem] font-bold text-ink">Ficha técnica</h2>
+          <dl class="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-line text-sm">
+            {d.ficha.map((f, i) => (
+              <div class:list={['grid grid-cols-[minmax(130px,45%)_1fr]', i % 2 === 0 ? 'bg-surface' : 'bg-surface-2']}>
+                <dt class="px-4 py-3 font-medium text-ink-muted">{f.rotulo}</dt>
+                <dd class="px-4 py-3 text-ink">{f.valor}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+
+      {ofertas.length > 0 && (
+        <section id="onde-comprar" class="mt-12 scroll-mt-32">
+          <h2 class="font-display text-[1.4rem] font-bold text-ink">Onde comprar</h2>
+          <ul class="mt-4 space-y-3">
+            {ofertas.map((o) => (
+              <li class="flex items-center justify-between gap-4 rounded-[var(--radius-card)] border border-line p-4">
+                <div>
+                  <p class="font-semibold text-ink">{o.loja}</p>
+                  {o.preco && <p class="text-sm text-ink-muted">Encontrado por: <strong class="text-ink">{o.preco}</strong></p>}
+                </div>
+                <a href={o.link} target="_blank" rel={REL_AFILIADO} class="rounded-[var(--radius-btn)] bg-accent px-4 py-2.5 text-sm font-bold text-secondary no-underline">Ir para a loja</a>
+              </li>
+            ))}
+          </ul>
+          <p class="mt-2 text-xs text-ink-muted">Preço consultado em {dataAtual}. Pode ter mudado; confira na loja.</p>
+        </section>
+      )}
+
+      {(comparativos.length > 0 || rankings.length > 0) && (
+        <section class="mt-12">
+          {/* O último H2 leva a palavra-chave: se houver FAQ, é ele; senão, este. */}
+          <h2 class="font-display text-[1.4rem] font-bold text-ink">{faqPagina.length > 0 ? 'Compare com outros modelos' : `Compare o ${kw} com outros modelos`}</h2>
+          <div class="mt-4 flex flex-wrap gap-2">
+            {comparativos.map((c) => (
+              <a href={`/tema-08/${slugComparativo(c.a, c.b)}`} class="rounded-[var(--radius-pill)] border border-line px-3.5 py-1.5 text-sm font-medium text-ink no-underline hover:border-primary">
+                {nomes.get(c.a)} vs {nomes.get(c.b)}
+              </a>
+            ))}
+            {rankings.map((r) => (
+              <a href={`/tema-08/${r.id}`} class="rounded-[var(--radius-pill)] bg-primary px-3.5 py-1.5 text-sm font-medium text-primary-ink no-underline">Ver o ranking: {r.data.titulo}</a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <FaqT8 faq={faqPagina} titulo={`Perguntas frequentes sobre o ${kw}`} />
+      <AssinaturaT8 autor={autor} variante="caixa" />
+    </div>
+  </article>
+
+  {principal && (
+    <div class="fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-primary px-4 py-3 text-primary-ink md:hidden">
+      <div class="flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="truncate text-xs text-primary-ink/70">{principal.loja}</p>
+          <p class="font-display text-lg font-bold">{principal.preco}</p>
+        </div>
+        <a href={principal.link} target="_blank" rel={REL_AFILIADO} class="shrink-0 rounded-[var(--radius-btn)] bg-accent px-4 py-2.5 text-sm font-bold text-secondary no-underline">Confira o preço</a>
+      </div>
+    </div>
+  )}
+
+  <RodapeT8 />
+</Tema08Base>

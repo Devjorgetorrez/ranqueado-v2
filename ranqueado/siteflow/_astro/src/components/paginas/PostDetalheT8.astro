@@ -1,0 +1,247 @@
+---
+/**
+ * Artigo do Tema 08 (Blog FDF), em /<slug>.
+ *
+ * tipo: ranking (padrão do produto)
+ *   H1 → introdução (3+ parágrafos) → tabela rápida (botão direto para a
+ *   loja) → tabela comparativa → H2 da lista → um bloco por produto
+ *   (descrição, prós/contras, ficha técnica, "Confira o preço") →
+ *   comparador → resto do texto → FAQ → assinatura do autor.
+ * tipo: guia
+ *   H1 → capa → texto → FAQ → assinatura.
+ */
+import Tema08Base from '../../layouts/Tema08Base.astro'
+import CabecalhoT8 from './CabecalhoT8.astro'
+import RodapeT8 from './RodapeT8.astro'
+import AssinaturaT8 from './AssinaturaT8.astro'
+import TabelaRapidaT8 from './TabelaRapidaT8.astro'
+import TabelaComparativaT8 from './TabelaComparativaT8.astro'
+import ProdutoBlocoT8 from './ProdutoBlocoT8.astro'
+import ComparadorT8 from './ComparadorT8.astro'
+import FaqT8 from './FaqT8.astro'
+import CardT8 from './CardT8.astro'
+import { site } from '../../config/tema-08.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { resolverAutor } from '../../lib/autores.ts'
+import { resolverCategoria } from '../../lib/categorias.ts'
+import { seoDoPost, faqJsonLd } from '../../lib/post-seo.ts'
+import {
+  mdParaHtml, dividirCorpo, fmtData, slugComparativo, comparativosDeclarados,
+  produtoNoAr, produtoJsonLd, abs, autorJsonLd, montarTitulo,
+} from '../../lib/fdf.ts'
+
+interface Props {
+  entry: Awaited<ReturnType<typeof getCollection<'postsT8'>>>[number]
+}
+
+const { entry } = Astro.props
+const d = entry.data
+const canonical = `${site.dominio}/${entry.id}/`
+const seo = seoDoPost(d, site.nome, canonical)
+if (!d.seoTitle) seo.titulo = montarTitulo(d.titulo, [` — ${site.nome}`])
+const dataAtual = fmtData(d.atualizadoEm || d.publicadoEm)
+
+const autores = await getCollection('autoresT8')
+const autor = resolverAutor(d, autores, '/tema-08')
+const categorias = await getCollection('categoriasT8')
+const categoria = resolverCategoria(d.categoria, categorias, '/tema-08')
+
+const todosProdutos = (await getCollection('produtosT8')).filter(produtoNoAr)
+const porSlug = new Map(todosProdutos.map((p) => [p.id, p]))
+const todosPosts = await getCollection('postsT8', ehPublicado)
+
+const ehRanking = d.tipo === 'ranking'
+
+/* Produtos do ranking, na ordem do frontmatter */
+const itens = d.produtos
+  .map((ref) => {
+    const p = porSlug.get(ref.produto)
+    if (!p) console.error(`PostDetalheT8: "${entry.id}" cita o produto "${ref.produto}", que não existe em content/produtos — ignorado.`)
+    return p ? { slug: p.id, dados: p.data, selo: ref.selo, corpo: p.body ?? '', entry: p } : null
+  })
+  .filter((x): x is NonNullable<typeof x> => Boolean(x))
+
+const { intro, resto } = ehRanking ? dividirCorpo(entry.body) : { intro: '', resto: entry.body ?? '' }
+const introHtml = await mdParaHtml(intro)
+const restoHtml = await mdParaHtml(resto)
+const descricoes = await Promise.all(itens.map((it) => mdParaHtml(it.corpo)))
+
+/* Comparativos: os deste ranking viram links; o mapa de todos alimenta o seletor */
+const slugsProdutos = new Set(todosProdutos.map((p) => p.id))
+const todosComparativos = comparativosDeclarados(todosPosts, slugsProdutos)
+const paginasComparativo = Object.fromEntries(
+  todosComparativos.map((c) => [[c.a, c.b].sort().join('|'), `/tema-08/${slugComparativo(c.a, c.b)}`]),
+)
+const comparativosDaqui = todosComparativos.filter((c) => c.ranking === entry.id)
+
+const n = itens.length
+const kw = (d.kwPrimaria ?? '').trim()
+const tituloTabela = d.tituloTabela || (kw ? `${kw.charAt(0).toUpperCase()}${kw.slice(1)}: comparativo rápido` : 'Comparativo rápido')
+const tituloComparativa = d.tituloComparativa || 'Tabela comparativa'
+const tituloLista = d.tituloLista || `Análise dos ${n} produtos`
+
+/* Outros conteúdos da mesma categoria */
+const relacionados = todosPosts
+  .filter((p) => p.id !== entry.id && p.data.categoria && p.data.categoria === d.categoria)
+  .slice(0, 3)
+
+/* JSON-LD: Article + ItemList de produtos (cada um com Review) + FAQ + Breadcrumb */
+const faqNode = faqJsonLd(seo.faq, canonical)
+const imagemLd = abs(site.dominio, d.imagemCapa)
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: d.titulo, inLanguage: 'pt-BR',
+      isPartOf: { '@id': `${site.dominio}/#website` }, breadcrumb: { '@id': `${canonical}#breadcrumb` },
+      ...(imagemLd ? { primaryImageOfPage: imagemLd } : {}),
+    },
+    {
+      '@type': 'Article', '@id': `${canonical}#article`,
+      headline: d.titulo, description: seo.metaDescription,
+      datePublished: d.publicadoEm, dateModified: d.atualizadoEm || d.publicadoEm,
+      inLanguage: 'pt-BR', ...(imagemLd ? { image: imagemLd } : {}),
+      ...(categoria ? { articleSection: categoria.nome } : {}),
+      author: autorJsonLd(autor, site.dominio),
+      publisher: { '@id': `${site.dominio}/#organization` },
+      mainEntityOfPage: { '@id': `${canonical}#webpage` },
+      ...(ehRanking && itens.length ? { mentions: itens.map((it) => ({ '@id': `${site.dominio}/${it.slug}/#product` })) } : {}),
+    },
+    ...(ehRanking && itens.length ? [{
+      '@type': 'ItemList', '@id': `${canonical}#lista`, name: d.titulo, numberOfItems: n,
+      itemListOrder: 'https://schema.org/ItemListOrderDescending',
+      itemListElement: itens.map((it, i) => ({
+        '@type': 'ListItem', position: i + 1,
+        item: produtoJsonLd(it.entry, site.dominio, autor, it.dados.review !== false),
+      })),
+    }] : []),
+    ...(faqNode ? [faqNode] : []),
+    {
+      '@type': 'BreadcrumbList', '@id': `${canonical}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${site.dominio}/` },
+        ...(categoria ? [{ '@type': 'ListItem', position: 2, name: categoria.nome, item: `${site.dominio}/${d.categoria}/` }] : []),
+        { '@type': 'ListItem', position: categoria ? 3 : 2, name: d.titulo, item: canonical },
+      ],
+    },
+  ],
+}
+---
+
+<Tema08Base
+  titulo={seo.titulo}
+  metaDescription={seo.metaDescription}
+  canonical={seo.canonical}
+  noindex={seo.noindex}
+  jsonLd={jsonLd}
+  ogTipo="article"
+  ogImagem={d.imagemCapa}
+  nodeId="post"
+>
+  <CabecalhoT8 />
+
+  <article>
+    <header class="bg-primary text-primary-ink">
+      <div class="container-wide max-w-[860px] pb-10 pt-8">
+        <nav class="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-primary-ink/60" aria-label="Breadcrumb">
+          <a href="/tema-08" class="text-primary-ink/60 no-underline hover:text-primary-ink">Início</a>
+          {categoria && (<><span>/</span>{categoria.href ? <a href={categoria.href} class="text-primary-ink/60 no-underline hover:text-primary-ink">{categoria.nome}</a> : <span>{categoria.nome}</span>}</>)}
+          <span>/</span><span class="text-primary-ink/85">{d.titulo}</span>
+        </nav>
+        <h1 data-kw={kw || undefined} data-tipo="artigo" class="font-display text-[clamp(1.75rem,4.2vw,2.75rem)] font-bold leading-[1.15] text-accent">{d.titulo}</h1>
+        <div class="mt-5">
+          <AssinaturaT8 autor={autor} variante="byline" data={dataAtual} extra={ehRanking && n ? `Comparamos ${n} modelos` : undefined} />
+        </div>
+      </div>
+    </header>
+
+    <div class="container-wide max-w-[860px] pb-16 pt-8">
+      {ehRanking && (
+        <p data-seo-ignorar class="mb-6 rounded-[var(--radius-btn)] bg-surface-2 px-4 py-3 text-xs leading-relaxed text-ink-muted">
+          {site.avisoAfiliado} <a href="/tema-08/divulgacao-de-afiliados" class="text-ink underline underline-offset-2">Como funciona</a>
+        </p>
+      )}
+
+      {!ehRanking && d.imagemCapa && (
+        <img src={d.imagemCapa} alt={d.imagemCapaAlt ?? ''} width="860" height="460" class="mb-8 max-h-[460px] w-full rounded-[var(--radius-card)] object-cover" loading="eager" />
+      )}
+
+      {ehRanking && introHtml && <div class="article-body" set:html={introHtml} />}
+
+      {ehRanking && itens.length > 0 && (
+        <>
+          <TabelaRapidaT8 titulo={tituloTabela} itens={itens.map(({ slug, dados, selo }) => ({ slug, dados, selo }))} />
+
+          {d.tabelaAtributos.length > 0 && (
+            <TabelaComparativaT8 titulo={tituloComparativa} atributos={d.tabelaAtributos} itens={itens.map(({ slug, dados }) => ({ slug, dados }))} />
+          )}
+
+          <section class="mt-14" aria-labelledby="lista-produtos">
+            <h2 id="lista-produtos" class="font-display text-[1.6rem] font-bold leading-tight text-ink">{tituloLista}</h2>
+            <div class="mt-6 space-y-8">
+              {itens.map((it, i) => (
+                <ProdutoBlocoT8
+                  slug={it.slug}
+                  dados={it.dados}
+                  posicao={i + 1}
+                  selo={it.selo}
+                  descricaoHtml={descricoes[i]}
+                  reviewHref={it.dados.review !== false ? `/tema-08/${it.slug}` : undefined}
+                  kw={kw || undefined}
+                />
+              ))}
+            </div>
+          </section>
+
+          <ComparadorT8
+            produtos={itens.map((it) => ({ slug: it.slug, nome: it.dados.nome }))}
+            paginas={paginasComparativo}
+          />
+
+          {comparativosDaqui.length > 0 && (
+            /* Todo par do ranking tem página própria. Com 10 produtos são 45:
+               ficam numa lista que abre e fecha (os links estão no HTML, o Google lê). */
+            <details class="mt-6 rounded-[var(--radius-card)] border border-line bg-surface p-4">
+              <summary class="cursor-pointer text-sm font-semibold text-ink">
+                Ver as {comparativosDaqui.length} comparações deste ranking, lado a lado
+              </summary>
+              <div class="mt-4 flex flex-wrap gap-2">
+                {comparativosDaqui.map((c) => (
+                  <a href={`/tema-08/${slugComparativo(c.a, c.b)}`} class="rounded-[var(--radius-pill)] border border-line bg-surface px-3.5 py-1.5 text-sm font-medium text-ink no-underline hover:border-primary">
+                    {porSlug.get(c.a)?.data.nome} vs {porSlug.get(c.b)?.data.nome}
+                  </a>
+                ))}
+              </div>
+            </details>
+          )}
+        </>
+      )}
+
+      {restoHtml && <div class:list={['article-body', ehRanking ? 'mt-14' : '']} set:html={restoHtml} />}
+
+      <FaqT8 faq={seo.faq} titulo={kw ? `Perguntas frequentes sobre ${kw}` : undefined} />
+
+      <AssinaturaT8 autor={autor} variante="caixa" />
+    </div>
+  </article>
+
+  {relacionados.length > 0 && (
+    /* <aside>: "Leia também" é navegação, não conteúdo do artigo (não conta como último H2). */
+    <aside class="bg-surface-2 py-14" aria-label="Leia também">
+      <div class="container-wide">
+        <h2 class="font-display text-2xl font-bold text-ink">Leia também</h2>
+        <div class="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {relacionados.map((p) => (
+            <CardT8 href={`/tema-08/${p.id}`} titulo={p.data.titulo} resumo={p.data.resumo}
+                    imagem={p.data.imagemCapa} imagemAlt={p.data.imagemCapaAlt}
+                    rotulo={p.data.tipo === 'ranking' ? 'Ranking' : 'Guia'}
+                    rodape={`Atualizado em ${fmtData(p.data.atualizadoEm || p.data.publicadoEm)}`} />
+          ))}
+        </div>
+      </div>
+    </aside>
+  )}
+
+  <RodapeT8 />
+</Tema08Base>

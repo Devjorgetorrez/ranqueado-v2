@@ -1,0 +1,138 @@
+---
+/**
+ * /comparar — o leitor escolhe QUALQUER par de produtos e a comparação é
+ * montada no navegador (padrão da referência). Fica fora do índice
+ * (noindex): quem entra no Google são as páginas /<a>-vs-<b> declaradas
+ * nos rankings. Se o par escolhido tem página própria, o leitor é levado
+ * para ela.
+ */
+import Tema08Base from '../../layouts/Tema08Base.astro'
+import CabecalhoT8 from '../../components/paginas/CabecalhoT8.astro'
+import RodapeT8 from '../../components/paginas/RodapeT8.astro'
+import { site } from '../../config/tema-08.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { comparativosDeclarados, slugComparativo, produtoNoAr, REL_AFILIADO } from '../../lib/fdf.ts'
+
+const produtos = (await getCollection('produtosT8')).filter(produtoNoAr)
+const categorias = (await getCollection('categoriasT8')).sort((a, b) => a.data.ordem - b.data.ordem)
+const posts = await getCollection('postsT8', ehPublicado)
+const paginas = Object.fromEntries(
+  comparativosDeclarados(posts, new Set(produtos.map((p) => p.id)))
+    .map((c) => [[c.a, c.b].sort().join('|'), `/tema-08/${slugComparativo(c.a, c.b)}`]),
+)
+const dados = produtos.map((p) => ({
+  id: p.id, nome: p.data.nome, nota: p.data.nota, preco: p.data.preco, imagem: p.data.imagem ?? '',
+  link: p.data.linkAfiliado || p.data.ofertas[0]?.link || '', loja: p.data.loja || p.data.ofertas[0]?.loja || '',
+  categoria: p.data.categoria ?? '', review: p.data.review !== false ? `/tema-08/${p.id}` : '',
+  ficha: p.data.ficha, criterios: p.data.criterios.map((c) => ({ nome: c.nome, nota: c.nota })),
+  pros: p.data.pros, contras: p.data.contras,
+}))
+const grupos = categorias
+  .map((c) => ({ nome: c.data.nome, itens: dados.filter((d) => d.categoria === c.id) }))
+  .filter((g) => g.itens.length)
+const semCategoria = dados.filter((d) => !categorias.some((c) => c.id === d.categoria))
+if (semCategoria.length) grupos.push({ nome: 'Outros', itens: semCategoria })
+
+const canonical = `${site.dominio}/comparar/`
+---
+
+<Tema08Base titulo={`Comparar produtos lado a lado — ${site.nome}`} metaDescription="Escolha dois produtos e compare ficha técnica, nota por critério, prós, contras e preço na mesma tela." canonical={canonical} noindex nodeId="comparar">
+  <CabecalhoT8 />
+  <header class="bg-primary text-primary-ink">
+    <div class="container-wide max-w-[1040px] py-12">
+      <h1 class="font-display text-[clamp(2rem,4.4vw,2.9rem)] font-bold text-accent">Comparar produtos</h1>
+      <p class="mt-3 max-w-2xl text-primary-ink/80">Escolha dois modelos. A comparação aparece logo abaixo, com ficha técnica, notas, prós e contras.</p>
+      <form id="cmp-livre" class="mt-8 grid gap-3 sm:grid-cols-[1fr_auto_1fr]" data-paginas={JSON.stringify(paginas)}>
+        {['a', 'b'].map((lado, i) => (
+          <>
+            {i === 1 && <span class="self-center text-center text-xs font-bold uppercase text-primary-ink/60">vs</span>}
+            <label class="sr-only" for={`livre-${lado}`}>{i === 0 ? 'Primeiro produto' : 'Segundo produto'}</label>
+            <select id={`livre-${lado}`} name={lado} class="w-full rounded-[var(--radius-btn)] border-0 bg-white px-4 py-3 text-sm text-ink">
+              <option value="">Escolha um produto</option>
+              {grupos.map((g) => (
+                <optgroup label={g.nome}>{g.itens.map((d) => <option value={d.id}>{d.nome}</option>)}</optgroup>
+              ))}
+            </select>
+          </>
+        ))}
+      </form>
+    </div>
+  </header>
+
+  <div class="container-wide max-w-[1040px] py-12">
+    <div id="cmp-resultado" data-produtos={JSON.stringify(dados)} data-rel={REL_AFILIADO}>
+      <p class="rounded-[var(--radius-card)] border border-dashed border-line p-10 text-center text-ink-muted">Escolha dois produtos acima para ver a comparação.</p>
+    </div>
+  </div>
+  <RodapeT8 />
+</Tema08Base>
+
+<script>
+  type P = { id: string; nome: string; nota: number; preco: string; imagem: string; link: string; loja: string; review: string;
+    ficha: { rotulo: string; valor: string }[]; criterios: { nome: string; nota: number }[]; pros: string[]; contras: string[] }
+  const form = document.getElementById('cmp-livre') as HTMLFormElement | null
+  const saida = document.getElementById('cmp-resultado') as HTMLElement | null
+  if (form && saida) {
+    const produtos: P[] = JSON.parse(saida.dataset.produtos || '[]')
+    const paginas: Record<string, string> = JSON.parse(form.dataset.paginas || '{}')
+    const rel = saida.dataset.rel || 'sponsored nofollow noopener'
+    const esc = (s: string) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c] as string))
+    const nota = (n: number) => n.toFixed(1).replace('.', ',')
+    const valor = (p: P, r: string) => p.ficha.find((f) => f.rotulo.toLowerCase() === r.toLowerCase())?.valor ?? '—'
+    const selA = form.querySelector<HTMLSelectElement>('[name=a]')!
+    const selB = form.querySelector<HTMLSelectElement>('[name=b]')!
+
+    function montar() {
+      const a = produtos.find((p) => p.id === selA.value)
+      const b = produtos.find((p) => p.id === selB.value)
+      if (!a || !b) return
+      if (a.id === b.id) { saida!.innerHTML = '<p class="rounded-[var(--radius-card)] border border-dashed border-line p-10 text-center text-ink-muted">Escolha dois produtos diferentes.</p>'; return }
+      const pagina = paginas[[a.id, b.id].sort().join('|')]
+      if (pagina) { window.location.href = pagina; return }
+      history.replaceState(null, '', `?a=${encodeURIComponent(a.id)}&b=${encodeURIComponent(b.id)}`)
+      const rotulos = [...new Set([...a.ficha.map((f) => f.rotulo), ...b.ficha.map((f) => f.rotulo)])]
+      const crit = a.criterios.filter((c) => b.criterios.some((x) => x.nome === c.nome))
+        .map((c) => ({ nome: c.nome, a: c.nota, b: b.criterios.find((x) => x.nome === c.nome)!.nota }))
+      const topo = [a, b].map((p) => `
+        <div class="flex flex-col gap-3 rounded-[var(--radius-card)] border border-line p-5">
+          <div class="flex items-center gap-3">
+            <div class="grid h-20 w-20 shrink-0 place-items-center rounded-lg bg-surface-2 p-1.5">${p.imagem ? `<img src="${esc(p.imagem)}" alt="${esc(p.nome)}" class="max-h-full w-auto object-contain">` : ''}</div>
+            <div><p class="font-display text-lg font-bold text-ink">${esc(p.nome)}</p>
+            <p class="text-sm text-ink-muted"><strong class="text-ink">${nota(p.nota)}</strong>/10 ${p.preco ? '· ' + esc(p.preco) : ''}</p></div>
+          </div>
+          <div class="mt-auto flex gap-2">
+            ${p.link ? `<a href="${esc(p.link)}" target="_blank" rel="${rel}" class="flex-1 rounded-[var(--radius-btn)] bg-accent px-3 py-2.5 text-center text-sm font-bold text-secondary no-underline">Ver preço${p.loja ? ' na ' + esc(p.loja) : ''}</a>` : ''}
+            ${p.review ? `<a href="${esc(p.review)}" class="rounded-[var(--radius-btn)] border border-line px-3 py-2.5 text-sm font-semibold text-ink no-underline">Análise</a>` : ''}
+          </div>
+        </div>`).join('')
+      const ficha = rotulos.map((r) => `
+        <div class="border-t border-line"><div class="bg-surface-2 px-4 py-1.5 text-center text-xs font-semibold uppercase tracking-wide text-ink-muted">${esc(r)}</div>
+        <div class="grid grid-cols-2 text-sm"><div class="px-4 py-3">${esc(valor(a, r))}</div><div class="border-l border-line px-4 py-3">${esc(valor(b, r))}</div></div></div>`).join('')
+      const notas = crit.map((c) => `
+        <div><p class="mb-1.5 text-sm font-semibold text-ink">${esc(c.nome)}</p><div class="grid grid-cols-2 gap-3">
+        ${[c.a, c.b].map((v, i) => { const ganha = i === 0 ? c.a > c.b : c.b > c.a; return `<div class="rounded-[var(--radius-btn)] border px-3 py-2.5 text-center text-sm ${ganha ? 'border-accent bg-accent/10 font-bold' : 'border-line'}">${nota(v)}/10</div>` }).join('')}
+        </div></div>`).join('')
+      const lista = (itens: string[]) => itens.map((t) => `<li class="leading-relaxed text-ink/85">${esc(t)}</li>`).join('')
+      const pc = [a, b].map((p) => `
+        <div><p class="mb-3 font-display text-lg font-bold text-ink">${esc(p.nome)}</p><div class="grid gap-4">
+        ${p.pros.length ? `<div class="rounded-[var(--radius-card)] border-l-4 border-[#22A04B] bg-[linear-gradient(135deg,#EAF6EC,#CDE8D2)] px-5 py-4"><p class="font-semibold text-[#1E8E3E]">Prós</p><ul class="mt-2.5 list-disc space-y-2 pl-5 marker:text-ink/50">${lista(p.pros)}</ul></div>` : ''}
+        ${p.contras.length ? `<div class="rounded-[var(--radius-card)] border-l-4 border-[#DC3545] bg-[linear-gradient(135deg,#FFECEE,#FFD3D7)] px-5 py-4"><p class="font-semibold text-[#D32F3C]">Contras</p><ul class="mt-2.5 list-disc space-y-2 pl-5 marker:text-ink/50">${lista(p.contras)}</ul></div>` : ''}
+        </div></div>`).join('')
+      saida!.innerHTML = `
+        <h2 class="font-display text-[1.75rem] font-bold text-ink">${esc(a.nome)} <span class="text-ink-muted">vs</span> ${esc(b.nome)}</h2>
+        <div class="mt-6 grid gap-4 md:grid-cols-2">${topo}</div>
+        ${rotulos.length ? `<h3 class="mt-12 font-display text-xl font-bold text-ink">Características</h3>
+          <div class="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-line"><div class="grid grid-cols-2 bg-primary text-sm font-semibold text-primary-ink"><div class="px-4 py-3">${esc(a.nome)}</div><div class="border-l border-white/10 px-4 py-3">${esc(b.nome)}</div></div>${ficha}</div>` : ''}
+        ${crit.length ? `<h3 class="mt-12 font-display text-xl font-bold text-ink">Notas por critério</h3><div class="mt-4 space-y-4">${notas}</div>` : ''}
+        <h3 class="mt-12 font-display text-xl font-bold text-ink">Prós e contras</h3><div class="mt-4 grid gap-4 md:grid-cols-2">${pc}</div>`
+    }
+
+    const q = new URLSearchParams(location.search)
+    if (q.get('a')) selA.value = q.get('a')!
+    if (q.get('b')) selB.value = q.get('b')!
+    selA.addEventListener('change', montar)
+    selB.addEventListener('change', montar)
+    montar()
+  }
+</script>

@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "publicon-ranqueado",
+  "owner": {
+    "name": "Jorge",
+    "email": "jorge.torrez@publicon.com.br"
+  },
+  "metadata": {
+    "description": "Suite de criacao de conteudo SEO da Publicon para Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "ranqueado",
+      "source": "./",
+      "description": "Criacao de conteudo SEO: Blog FDF, Blog Search, Site FDF e Site Money com paradas de aprovacao, tom de voz e gate de qualidade.",
+      "category": "content"
+    }
+  ]
+}

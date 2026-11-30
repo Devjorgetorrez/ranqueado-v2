@@ -1,0 +1,11 @@
+---
+import PaginaFixaT9 from '../../components/paginas/PaginaFixaT9.astro'
+import ConteudoLegal from '../../components/blocos/ConteudoLegal.astro'
+import { site } from '../../config/tema-09.ts'
+---
+
+<PaginaFixaT9 slug="termos-de-uso" titulo="Termos de Uso" estreita={false}
+  metaDescription={`Regras de uso da ${site.nome}: natureza informativa dos textos, comentários e direitos sobre o conteúdo.`}
+  descricao="As regras de uso do site, em linguagem direta.">
+  <ConteudoLegal legal={site.legal as any} nomeSite={site.nome} documento="termos" />
+</PaginaFixaT9>

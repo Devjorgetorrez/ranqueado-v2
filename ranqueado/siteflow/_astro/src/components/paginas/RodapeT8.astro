@@ -1,0 +1,56 @@
+---
+/**
+ * Rodapé do Tema 08 (Blog FDF). Marca + descrição, redes sociais (que o
+ * site de referência não tinha e faz falta), três colunas de links e o
+ * aviso de afiliado em uma linha.
+ */
+import { site } from '../../config/tema-08.ts'
+import { REDES_ICONES } from '../../lib/fdf.ts'
+
+const redes = (site.redes ?? []).filter((r) => r.href)
+const ano = new Date().getFullYear()
+---
+
+<footer class="mt-0 bg-secondary text-primary-ink">
+  <div class="container-wide grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
+    <div>
+      <p class="font-display text-xl font-bold text-accent">{site.nome}</p>
+      <p class="mt-3 max-w-sm text-sm leading-relaxed text-primary-ink/70">{site.descricao}</p>
+      {redes.length > 0 && (
+        <div class="mt-6">
+          <p class="mb-3 text-xs font-semibold uppercase tracking-wider text-primary-ink/50">Siga o {site.nomeBreve}</p>
+          <ul class="flex flex-wrap gap-2">
+            {redes.map((r) => (
+              <li>
+                <a href={r.href} target="_blank" rel="noopener" aria-label={`${site.nome} no ${r.nome}`}
+                   class="grid h-10 w-10 place-items-center rounded-full border border-white/15 text-primary-ink/80 no-underline transition-colors hover:border-accent hover:bg-accent hover:text-secondary">
+                  <span class="[&_svg]:h-[18px] [&_svg]:w-[18px]" set:html={REDES_ICONES[r.nome] ?? `<span class="text-[10px] font-bold">${r.nome.slice(0, 2).toUpperCase()}</span>`} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+
+    {site.navFooterColunas.map((col) => (
+      <nav aria-label={col.titulo}>
+        <p class="mb-4 text-xs font-semibold uppercase tracking-wider text-accent">{col.titulo}</p>
+        <ul class="space-y-2.5">
+          {col.itens.map((it) => (
+            <li><a href={it.href} class="text-sm text-primary-ink/75 no-underline transition-colors hover:text-primary-ink">{it.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    ))}
+  </div>
+
+  <div class="border-t border-white/10">
+    <div class="container-wide flex flex-col gap-3 py-6 text-xs leading-relaxed text-primary-ink/55 md:flex-row md:items-center md:justify-between">
+      <p>© {ano} {site.nome}. Todos os direitos reservados.</p>
+      <p class="max-w-2xl md:text-right">
+        {site.avisoAfiliado} <a href="/tema-08/divulgacao-de-afiliados" class="text-primary-ink/75 underline underline-offset-2 hover:text-primary-ink">Saiba mais</a>
+      </p>
+    </div>
+  </div>
+</footer>

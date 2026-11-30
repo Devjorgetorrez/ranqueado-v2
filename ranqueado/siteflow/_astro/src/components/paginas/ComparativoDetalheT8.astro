@@ -1,0 +1,276 @@
+---
+/**
+ * Página comparativa do Tema 08, em /<a>-vs-<b>. Gerada para cada par
+ * declarado em `comparativos:` de um ranking. Topo com os dois produtos
+ * (nota, preço, botão), características lado a lado, prós e contras,
+ * nota por critério com o vencedor marcado, veredito e "mais informações".
+ */
+import Tema08Base from '../../layouts/Tema08Base.astro'
+import CabecalhoT8 from './CabecalhoT8.astro'
+import RodapeT8 from './RodapeT8.astro'
+import AssinaturaT8 from './AssinaturaT8.astro'
+import ComparadorT8 from './ComparadorT8.astro'
+import ProsContrasT8 from './ProsContrasT8.astro'
+import FaqT8 from './FaqT8.astro'
+import { site } from '../../config/tema-08.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { resolverAutor } from '../../lib/autores.ts'
+import { resolverCategoria } from '../../lib/categorias.ts'
+import {
+  fmtData, fmtNota, REL_AFILIADO, ICONES, valorFicha, slugComparativo,
+  comparativosDeclarados, produtoNoAr, produtoJsonLd, montarTitulo, contemKw, mdParaHtml,
+} from '../../lib/fdf.ts'
+
+type Produto = Awaited<ReturnType<typeof getCollection<'produtosT8'>>>[number]
+interface Props { a: Produto; b: Produto; veredito?: string; ranking: string }
+
+const { a, b, veredito, ranking } = Astro.props
+const A = a.data, B = b.data
+const slug = slugComparativo(a.id, b.id)
+/* Texto ORIGINAL do par (desdobramento do ranking), se existir e estiver
+   publicado: palavra-chave pesquisada, título, meta, texto, FAQ e veredito. */
+const textoPar = (await getCollection('comparativosT8', ehPublicado))
+  .find((x) => [x.data.a, x.data.b].sort().join('|') === [a.id, b.id].sort().join('|'))
+const TP = textoPar?.data
+const textoParHtml = textoPar ? await mdParaHtml(textoPar.body) : ''
+const canonical = `${site.dominio}/${slug}/`
+/* Padrão de SEO do Ranqueado: a palavra-chave da comparação é "A vs B" e entra
+   no title (se couber), na meta, no H1, no 1º parágrafo, no 1º e no último H2
+   e no alt das duas fotos. */
+const kw = (TP?.kwPrimaria || `${A.nome} vs ${B.nome}`).trim()
+const h1 = TP?.titulo && contemKw(TP.titulo, kw) ? TP.titulo : kw
+/* No <title>, o segundo nome perde as palavras iniciais que repete do primeiro
+   ("Air Fryer X vs Air Fryer Y" -> "Air Fryer X vs Y") para caber no Google. */
+const palavrasA = A.nome.split(' ')
+const palavrasB = B.nome.split(' ')
+let comum = 0
+while (comum < palavrasB.length - 1 && palavrasA[comum] === palavrasB[comum]) comum++
+const tituloSeo = TP?.seoTitle && contemKw(TP.seoTitle, kw) ? TP.seoTitle : kw.length <= 70
+  ? montarTitulo(kw, [': qual é melhor?', ` — ${site.nome}`])
+  : montarTitulo(`${A.nome} vs ${palavrasB.slice(comum).join(' ')}`, [': qual é melhor?', ` — ${site.nome}`])
+const meta = TP?.metaDescription && contemKw(TP.metaDescription, kw) ? TP.metaDescription
+  : `${kw}: qual é melhor? Ficha técnica, nota por critério, prós, contras e preço dos dois, lado a lado.`.slice(0, 165)
+
+const posts = await getCollection('postsT8', ehPublicado)
+const rankingPost = posts.find((p) => p.id === ranking)
+const autores = await getCollection('autoresT8')
+const autor = resolverAutor({ autor: rankingPost?.data.autor }, autores, '/tema-08')
+const categorias = await getCollection('categoriasT8')
+const categoria = resolverCategoria(A.categoria, categorias, '/tema-08')
+const dataAtual = fmtData(rankingPost?.data.atualizadoEm || rankingPost?.data.publicadoEm)
+
+/* Linhas da ficha: a união dos rótulos, na ordem em que aparecem */
+const rotulos = [...new Set([...A.ficha.map((f) => f.rotulo), ...B.ficha.map((f) => f.rotulo)])]
+
+/* Critérios: só os que os dois têm, para a comparação ser justa */
+const criterios = A.criterios
+  .map((c) => ({ nome: c.nome, a: c.nota, b: B.criterios.find((x) => x.nome === c.nome)?.nota }))
+  .filter((c): c is { nome: string; a: number; b: number } => typeof c.b === 'number')
+
+const vencedorGeral = A.nota === B.nota ? null : (A.nota > B.nota ? A : B)
+/* Veredito montado pelos DADOS do par quando o redator não escreveu um: quem
+   vence no geral, em quais critérios cada um ganha, preço e para quem cada um
+   serve. Nada inventado: só nota, critérios, preço e "melhor para" dos arquivos. */
+const listar = (xs: string[]) => xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`
+const ganhaA = criterios.filter((c) => c.a > c.b).map((c) => c.nome.toLowerCase())
+const ganhaB = criterios.filter((c) => c.b > c.a).map((c) => c.nome.toLowerCase())
+const partes: string[] = []
+partes.push(vencedorGeral
+  ? `Na nossa avaliação, o ${vencedorGeral.nome} leva vantagem no geral, com nota ${fmtNota(vencedorGeral.nota)} contra ${fmtNota(vencedorGeral === A ? B.nota : A.nota)}.`
+  : `Na nossa avaliação, os dois empatam na nota geral (${fmtNota(A.nota)}).`)
+if (ganhaA.length) partes.push(`O ${A.nome} vence em ${listar(ganhaA)}.`)
+if (ganhaB.length) partes.push(`O ${B.nome} vence em ${listar(ganhaB)}.`)
+if (A.preco && B.preco) partes.push(`No preço que encontramos, o ${A.nome} sai por ${A.preco} e o ${B.nome} por ${B.preco}.`)
+if (A.melhorPara) partes.push(`O ${A.nome} é indicado para ${A.melhorPara.replace(/\.$/, '').replace(/^\S/, (x) => x.toLowerCase())}.`)
+if (B.melhorPara) partes.push(`O ${B.nome} é indicado para ${B.melhorPara.replace(/\.$/, '').replace(/^\S/, (x) => x.toLowerCase())}.`)
+const textoVeredito = TP?.veredito || veredito || partes.join(' ')
+
+/* Diferenças da ficha em texto corrido: só as linhas em que os dois têm valor e
+   os valores são diferentes. Conteúdo real do par (dados dos arquivos). */
+const diferencas = rotulos
+  .map((r) => ({ r, va: valorFicha(A.ficha, r), vb: valorFicha(B.ficha, r) }))
+  .filter((x) => !['marca', 'modelo', 'nome'].includes(x.r.trim().toLowerCase()))
+  .filter((x) => x.va && x.vb && x.va !== '—' && x.vb !== '—' && x.va !== x.vb)
+/* "Até 35 h" no meio da frase vira "até 35 h"; siglas (IP54, ANC) ficam como estão. */
+const meioDeFrase = (v: string) => /^[A-ZÀ-Ú][a-zà-ú]/.test(v) ? v[0].toLowerCase() + v.slice(1) : v
+
+/* Seletor: produtos da mesma categoria */
+const produtos = (await getCollection('produtosT8')).filter(produtoNoAr)
+const mesmaCategoria = produtos.filter((p) => p.data.categoria === A.categoria)
+const paginas = Object.fromEntries(
+  comparativosDeclarados(posts, new Set(produtos.map((p) => p.id)))
+    .map((c) => [[c.a, c.b].sort().join('|'), `/tema-08/${slugComparativo(c.a, c.b)}`]),
+)
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: h1, description: meta, inLanguage: 'pt-BR',
+      isPartOf: { '@id': `${site.dominio}/#website` }, breadcrumb: { '@id': `${canonical}#breadcrumb` },
+      mainEntity: { '@type': 'ItemList', itemListElement: [
+        { '@type': 'ListItem', position: 1, item: produtoJsonLd(a, site.dominio, autor, A.review !== false) },
+        { '@type': 'ListItem', position: 2, item: produtoJsonLd(b, site.dominio, autor, B.review !== false) },
+      ] } },
+    { '@type': 'BreadcrumbList', '@id': `${canonical}#breadcrumb`, itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${site.dominio}/` },
+      ...(rankingPost ? [{ '@type': 'ListItem', position: 2, name: rankingPost.data.titulo, item: `${site.dominio}/${rankingPost.id}/` }] : []),
+      { '@type': 'ListItem', position: rankingPost ? 3 : 2, name: h1, item: canonical },
+    ] },
+  ],
+}
+
+const lados = [{ id: a.id, d: A }, { id: b.id, d: B }]
+const linkDe = (d: typeof A) => d.linkAfiliado || d.ofertas[0]?.link
+const lojaDe = (d: typeof A) => d.loja || d.ofertas[0]?.loja
+---
+
+<Tema08Base titulo={tituloSeo} metaDescription={meta} canonical={canonical} jsonLd={jsonLd} nodeId="comparativo">
+  <CabecalhoT8 />
+
+  <header class="bg-primary text-primary-ink">
+    <div class="container-wide max-w-[1040px] pb-10 pt-8">
+      <nav class="mb-5 flex flex-wrap items-center gap-1.5 text-xs text-primary-ink/60" aria-label="Breadcrumb">
+        <a href="/tema-08" class="text-primary-ink/60 no-underline hover:text-primary-ink">Início</a>
+        {categoria?.href && (<><span>/</span><a href={categoria.href} class="text-primary-ink/60 no-underline hover:text-primary-ink">{categoria.nome}</a></>)}
+        {rankingPost && (<><span>/</span><a href={`/tema-08/${rankingPost.id}`} class="text-primary-ink/60 no-underline hover:text-primary-ink">{rankingPost.data.titulo}</a></>)}
+        <span>/</span><span class="text-primary-ink/85">Comparação</span>
+      </nav>
+      <h1 data-kw={kw} data-tipo="comparativo" class="font-display text-[clamp(1.75rem,4vw,2.6rem)] font-bold leading-tight">
+        {h1 === `${A.nome} vs ${B.nome}`
+          ? <><span class="text-accent">{A.nome}</span> <span class="text-primary-ink">vs</span> <span class="text-accent">{B.nome}</span></>
+          : <span class="text-primary-ink">{h1}</span>}
+      </h1>
+      <p class="mt-3 text-primary-ink/80">{kw}: qual é melhor? Comparamos os dois em ficha técnica, nota por critério, prós, contras e preço para você escolher o certo para o seu uso.</p>
+      {dataAtual && <p class="mt-2 text-xs text-primary-ink/55">Última atualização em {dataAtual}</p>}
+
+      <div class="relative mt-8 grid grid-cols-2 overflow-hidden rounded-[var(--radius-card)] border border-white/10 bg-white/5">
+        {lados.map((l, i) => (
+          <div class:list={['flex flex-col gap-3 p-4 sm:p-6', i === 0 ? 'border-r border-white/10' : '']}>
+            <span class="inline-flex w-fit items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-xs font-bold">
+              <span class="h-3 w-3 text-accent [&_svg]:h-3 [&_svg]:w-3" set:html={ICONES.estrela} />{fmtNota(l.d.nota)}<span class="font-normal text-primary-ink/60">/10</span>
+            </span>
+            <div class="flex items-center gap-3">
+              <div class="grid h-16 w-16 shrink-0 place-items-center rounded-lg bg-white p-1.5 sm:h-20 sm:w-20">
+                {l.d.imagem && <img src={l.d.imagem} alt={`${l.d.nome} na comparação ${kw}`} width="80" height="80" class="max-h-full w-auto object-contain" />}
+              </div>
+              <div class="min-w-0">
+                <a href={l.d.review !== false ? `/tema-08/${l.id}` : undefined} class="font-display text-base font-bold leading-snug text-primary-ink no-underline hover:underline sm:text-lg">{l.d.nome}</a>
+                {l.d.preco && <p class="mt-1 text-sm text-primary-ink/70">A partir de <strong class="text-accent">{l.d.preco}</strong></p>}
+              </div>
+            </div>
+            {linkDe(l.d) && (
+              <a href={linkDe(l.d)} target="_blank" rel={REL_AFILIADO} class="mt-auto inline-flex items-center justify-center gap-1.5 rounded-[var(--radius-btn)] bg-accent px-3 py-2.5 text-sm font-bold text-secondary no-underline">
+                Ver preço{lojaDe(l.d) ? <span class="hidden sm:inline">&nbsp;na {lojaDe(l.d)}</span> : ''}
+              </a>
+            )}
+          </div>
+        ))}
+        <span class="absolute left-1/2 top-1/2 grid h-9 w-9 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-accent text-xs font-extrabold text-secondary">vs</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="container-wide max-w-[1040px] pb-16 pt-10">
+    {rotulos.length > 0 && (
+      <section>
+        <h2 class="font-display text-[1.6rem] font-bold text-ink">{kw}: características lado a lado</h2>
+        <div class="mt-4 overflow-hidden rounded-[var(--radius-card)] border border-line">
+          <div class="grid grid-cols-2 bg-primary text-sm font-semibold text-primary-ink">
+            <div class="px-4 py-3">{A.nome}</div><div class="border-l border-white/10 px-4 py-3">{B.nome}</div>
+          </div>
+          {rotulos.map((r) => (
+            <div class="border-t border-line">
+              <div class="bg-surface-2 px-4 py-1.5 text-center text-xs font-semibold uppercase tracking-wide text-ink-muted">{r}</div>
+              <div class="grid grid-cols-2 text-sm">
+                <div class="px-4 py-3 text-ink">{valorFicha(A.ficha, r)}</div>
+                <div class="border-l border-line px-4 py-3 text-ink">{valorFicha(B.ficha, r)}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    {diferencas.length > 0 && (
+      <section class="mt-10">
+        <h3 class="font-display text-lg font-bold text-ink">O que muda de um para o outro</h3>
+        <ul class="mt-3 list-disc space-y-1.5 pl-5 text-ink/90">
+          {diferencas.map((x) => (
+            <li><strong>{x.r}</strong> — {A.nome}: {meioDeFrase(x.va)}; {B.nome}: {meioDeFrase(x.vb)}.</li>
+          ))}
+        </ul>
+      </section>
+    )}
+
+    {textoParHtml && (
+      /* Texto original do par: vem logo depois da ficha, com os intertítulos dele. */
+      <div class="article-body mt-12" set:html={textoParHtml} />
+    )}
+
+    <section class="mt-12">
+      <h2 class="font-display text-[1.6rem] font-bold text-ink">Prós e contras</h2>
+      <div class="mt-4 grid gap-4 md:grid-cols-2">
+        {lados.map((l) => <ProsContrasT8 titulo={l.d.nome} pros={l.d.pros} contras={l.d.contras} compacto />)}
+      </div>
+    </section>
+
+    {criterios.length > 0 && (
+      <section class="mt-12">
+        <h2 class="font-display text-[1.6rem] font-bold text-ink">Avaliação {site.nomeBreve}</h2>
+        <p class="mt-1 text-sm text-ink-muted">O troféu marca quem vence em cada critério.</p>
+        <div class="mt-4 space-y-4">
+          {criterios.map((c) => (
+            <div>
+              <p class="mb-1.5 text-sm font-semibold text-ink">{c.nome}</p>
+              <div class="grid grid-cols-2 gap-3">
+                {[{ v: c.a, ganha: c.a > c.b }, { v: c.b, ganha: c.b > c.a }].map((x) => (
+                  <div class:list={['flex items-center justify-center gap-1.5 rounded-[var(--radius-btn)] border px-3 py-2.5 text-sm', x.ganha ? 'border-accent bg-accent/10 font-bold text-ink' : 'border-line text-ink/85']}>
+                    {x.ganha && <span class="h-4 w-4 text-[#9A6B05] [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.trofeu} />}
+                    {fmtNota(x.v)}<span class="text-xs font-normal text-ink-muted">/10</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+    )}
+
+    <section class="mt-12">
+      <h2 class="font-display text-[1.6rem] font-bold text-ink">Mais informações sobre cada um</h2>
+      <div class="mt-4 grid gap-4 md:grid-cols-2">
+        {lados.map((l) => (
+          <div class="rounded-[var(--radius-card)] border border-line p-5">
+            <div class="flex items-center justify-between gap-3">
+              <p class="font-display text-lg font-bold text-ink">{l.d.nome}</p>
+              {l.d.review !== false && <a href={`/tema-08/${l.id}`} class="text-sm font-semibold text-ink underline decoration-accent decoration-2 underline-offset-4">Ver análise</a>}
+            </div>
+            {l.d.resumo && <p class="mt-2 text-sm leading-relaxed text-ink/85">{l.d.resumo}</p>}
+            {l.d.melhorPara && <p class="mt-2 text-sm text-ink/85"><strong>Melhor para:</strong> {l.d.melhorPara}</p>}
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <ComparadorT8
+      produtos={mesmaCategoria.map((p) => ({ slug: p.id, nome: p.data.nome }))}
+      paginas={paginas}
+      inicialA={a.id}
+      inicialB={b.id}
+      titulo="Comparar outros modelos"
+    />
+
+    {TP?.faq.length ? <FaqT8 faq={TP.faq} titulo="Perguntas frequentes" /> : null}
+
+    {/* Veredito por último: é o último H2 da página e carrega a palavra-chave (padrão de SEO). */}
+    <section class="mt-12 rounded-[var(--radius-card)] border-l-4 border-accent bg-surface-2 p-6">
+      <h2 class="font-display text-[1.4rem] font-bold text-ink">{kw}: qual comprar?</h2>
+      <p class="mt-3 leading-relaxed text-ink/90">{textoVeredito}</p>
+    </section>
+
+    <AssinaturaT8 autor={autor} variante="caixa" />
+  </div>
+
+  <RodapeT8 />
+</Tema08Base>

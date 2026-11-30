@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
+<ellipse cx="150" cy="250" rx="118" ry="14" fill="#000" opacity=".08"/>
+<circle cx="150" cy="160" r="110" fill="#111827"/>
+<circle cx="150" cy="160" r="86" fill="#fff" opacity=".1"/>
+<circle cx="150" cy="118" r="22" fill="#22D3EE"/><circle cx="150" cy="118" r="9" fill="#111827"/>
+<rect x="96" y="170" width="108" height="10" rx="5" fill="#22D3EE" opacity=".85"/>
+<text x="150" y="222" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-size="16" font-weight="700" fill="#fff" opacity=".85">LIMPIX</text>
+</svg>

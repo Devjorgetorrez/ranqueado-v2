@@ -1,0 +1,200 @@
+---
+/**
+ * Artigo do Tema 09 (Lume, Blog Discover), em /<slug>.
+ *
+ * Ordem: editoria → H1 → linha fina → autor, datas e tempo de leitura →
+ * compartilhar → foto grande (Discover) → resposta rápida (iDinheiro) →
+ * índice → texto → tags → FAQ → referências do artigo → "foi útil?" →
+ * assinatura → comentários → rolagem infinita ("Continue lendo").
+ * Não há bloco de "relacionados": a rolagem infinita faz esse papel.
+ */
+import Tema09Base from '../../layouts/Tema09Base.astro'
+import CabecalhoT9 from './CabecalhoT9.astro'
+import RodapeT9 from './RodapeT9.astro'
+import AssinaturaT9 from './AssinaturaT9.astro'
+import FaqT9 from './FaqT9.astro'
+import UtilT9 from './UtilT9.astro'
+import ComentariosT9 from './ComentariosT9.astro'
+import FeedT9 from './FeedT9.astro'
+import LateralT9 from './LateralT9.astro'
+import { site } from '../../config/tema-09.ts'
+import { getCollection, render } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { resolverAutor } from '../../lib/autores.ts'
+import { resolverCategoria } from '../../lib/categorias.ts'
+import { seoDoPost, faqJsonLd } from '../../lib/post-seo.ts'
+import { fmtData, abs, autorJsonLd, montarTitulo } from '../../lib/fdf.ts'
+import { ordenarPosts, cartao, paginar, hrefPagina, tempoLeitura } from '../../lib/lume.ts'
+
+interface Props {
+  entry: Awaited<ReturnType<typeof getCollection<'postsT9'>>>[number]
+}
+
+const { entry } = Astro.props
+const d = entry.data
+const { Content, headings } = await render(entry)
+const canonical = `${site.dominio}/${entry.id}/`
+const seo = seoDoPost(d, site.nome, canonical)
+if (!d.seoTitle) seo.titulo = montarTitulo(d.titulo, [` — ${site.nome}`])
+
+const autores = await getCollection('autoresT9')
+const autor = resolverAutor(d, autores, '/tema-09')
+const categorias = await getCollection('categoriasT9')
+const categoria = resolverCategoria(d.categoria, categorias, '/tema-09')
+const minutos = tempoLeitura(entry.body)
+const indice = headings.filter((h) => h.depth === 2)
+
+/* Rolagem infinita: começa pela página 1 do feed geral, sem este artigo */
+const todos = ordenarPosts(await getCollection('postsT9', ehPublicado))
+const paginas = paginar(todos.map((p) => cartao(p, categorias, autores, site.rotaBase)), site.postsPorPagina)
+
+const url = encodeURIComponent(canonical)
+const txt = encodeURIComponent(d.titulo)
+const compartilhar = [
+  { nome: 'WhatsApp', href: `https://wa.me/?text=${txt}%20${url}` },
+  { nome: 'Facebook', href: `https://www.facebook.com/sharer/sharer.php?u=${url}` },
+  { nome: 'X',        href: `https://twitter.com/intent/tweet?url=${url}&text=${txt}` },
+  { nome: 'LinkedIn', href: `https://www.linkedin.com/sharing/share-offsite/?url=${url}` },
+  { nome: 'Pinterest', href: `https://pinterest.com/pin/create/button/?url=${url}&description=${txt}` },
+  { nome: 'Telegram', href: `https://t.me/share/url?url=${url}&text=${txt}` },
+]
+
+const imagem = abs(site.dominio, d.imagemCapa)
+const faqNode = faqJsonLd(seo.faq, canonical)
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: d.titulo, inLanguage: 'pt-BR',
+      isPartOf: { '@id': `${site.dominio}/#website` }, breadcrumb: { '@id': `${canonical}#breadcrumb` },
+      ...(imagem ? { primaryImageOfPage: { '@id': `${canonical}#imagem` } } : {}),
+    },
+    ...(imagem ? [{ '@type': 'ImageObject', '@id': `${canonical}#imagem`, url: imagem, contentUrl: imagem, width: 1200, height: 800, ...(d.imagemCapaAlt ? { caption: d.imagemCapaAlt } : {}) }] : []),
+    {
+      '@type': 'BlogPosting', '@id': `${canonical}#article`,
+      headline: d.titulo, description: seo.metaDescription,
+      datePublished: d.publicadoEm, dateModified: d.atualizadoEm || d.publicadoEm,
+      inLanguage: 'pt-BR',
+      ...(imagem ? { image: { '@id': `${canonical}#imagem` } } : {}),
+      ...(categoria ? { articleSection: categoria.nome } : {}),
+      ...(d.tags.length ? { keywords: d.tags.join(', ') } : {}),
+      wordCount: (entry.body ?? '').split(/\s+/).filter(Boolean).length,
+      author: autorJsonLd(autor, site.dominio),
+      publisher: { '@id': `${site.dominio}/#organization` },
+      mainEntityOfPage: { '@id': `${canonical}#webpage` },
+      ...(d.referencias.length ? { citation: d.referencias.map((r) => ({ '@type': 'CreativeWork', name: r.titulo, url: r.url, ...(r.fonte ? { publisher: { '@type': 'Organization', name: r.fonte } } : {}) })) } : {}),
+      ...(d.comentarios.length ? {
+        commentCount: d.comentarios.length,
+        comment: d.comentarios.map((c) => ({ '@type': 'Comment', text: c.texto, dateCreated: c.data, author: { '@type': 'Person', name: c.nome } })),
+      } : {}),
+    },
+    ...(faqNode ? [faqNode] : []),
+    {
+      '@type': 'BreadcrumbList', '@id': `${canonical}#breadcrumb`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Início', item: `${site.dominio}/` },
+        ...(categoria ? [{ '@type': 'ListItem', position: 2, name: categoria.nome, item: `${site.dominio}/${d.categoria}/` }] : []),
+        { '@type': 'ListItem', position: categoria ? 3 : 2, name: d.titulo, item: canonical },
+      ],
+    },
+  ],
+}
+---
+
+<Tema09Base titulo={seo.titulo} metaDescription={seo.metaDescription} canonical={seo.canonical} noindex={seo.noindex}
+  jsonLd={jsonLd} ogTipo="article" ogImagem={d.imagemCapa} publicadoEm={d.publicadoEm} atualizadoEm={d.atualizadoEm} nodeId="post">
+  <CabecalhoT9 />
+
+  <div class="mx-auto grid max-w-[1240px] gap-12 px-4 py-8 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div class="min-w-0">
+      <article class="mx-auto max-w-[760px]">
+        <nav class="mb-4 flex flex-wrap items-center gap-1.5 text-xs text-ink-muted" aria-label="Breadcrumb">
+          <a href="/tema-09" class="text-ink-muted no-underline hover:text-ink">Início</a>
+          {categoria?.href && (<><span>/</span><a href={categoria.href} class="text-ink-muted no-underline hover:text-ink">{categoria.nome}</a></>)}
+        </nav>
+        {categoria && <a href={categoria.href} class="editoria text-xl text-accent no-underline hover:underline">{categoria.nome}</a>}
+        <h1 data-kw={d.kwPrimaria || undefined} data-tipo="discover" class="titulo-caixa mt-1 text-[clamp(2rem,5vw,3.1rem)] font-semibold leading-[1.06] text-ink">{d.titulo}</h1>
+        {d.subtitulo && <p class="mt-4 text-[1.2rem] leading-relaxed text-ink/75">{d.subtitulo}</p>}
+
+        <div class="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-y border-line py-3 text-sm text-ink-muted">
+          <AssinaturaT9 autor={autor} variante="byline" />
+          <span>Publicado em {fmtData(d.publicadoEm)}</span>
+          {d.atualizadoEm && d.atualizadoEm !== d.publicadoEm && <span>· Atualizado em {fmtData(d.atualizadoEm)}</span>}
+          <span>· {minutos} min de leitura</span>
+        </div>
+
+        <ul class="mt-3 flex flex-wrap gap-2" aria-label="Compartilhar">
+          {compartilhar.map((c) => (
+            <li><a href={c.href} target="_blank" rel="noopener" class="inline-block border border-line px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-ink no-underline hover:border-ink">{c.nome}</a></li>
+          ))}
+        </ul>
+
+        {d.imagemCapa && (
+          <figure class="mt-6">
+            <img src={d.imagemCapa} alt={d.imagemCapaAlt ?? ''} width="1200" height="800" class="aspect-[3/2] w-full object-cover" loading="eager" fetchpriority="high" />
+            {(d.imagemCapaAlt || d.imagemCredito) && (
+              <figcaption class="mt-2 text-xs text-ink-muted">{d.imagemCapaAlt}{d.imagemCredito ? ` · Foto: ${d.imagemCredito}` : ''}</figcaption>
+            )}
+          </figure>
+        )}
+
+        {d.respostaRapida && (
+          <aside class="relative mt-8 border border-accent/50 bg-surface px-5 pb-5 pt-6" aria-label="Resposta rápida">
+            <span class="absolute -top-3.5 left-5 grid h-7 w-7 place-items-center rounded-full bg-accent font-display text-sm font-bold text-primary-ink">?</span>
+            <p class="font-semibold text-accent">{d.respostaRapida.pergunta}</p>
+            <p class="mt-2 leading-relaxed text-ink/85">{d.respostaRapida.resposta}</p>
+          </aside>
+        )}
+
+        {indice.length >= 3 && (
+          <details class="group mt-8 border-y border-line py-3">
+            <summary class="flex cursor-pointer list-none items-center justify-between font-display text-sm font-semibold uppercase tracking-wide text-ink [&::-webkit-details-marker]:hidden">
+              Índice
+              <svg class="h-4 w-4 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <ol class="mt-3 list-decimal space-y-1.5 pl-5 text-sm">
+              {indice.map((h) => <li><a href={`#${h.slug}`} class="text-ink/85 no-underline hover:text-accent">{h.text}</a></li>)}
+            </ol>
+          </details>
+        )}
+
+        <div class="article-body mt-8 text-[1.075rem]"><Content /></div>
+
+        {d.tags.length > 0 && (
+          <ul class="mt-8 flex flex-wrap gap-2" aria-label="Assuntos">
+            {d.tags.map((t) => <li class="bg-surface-2 px-3 py-1 text-xs font-medium text-ink">#{t}</li>)}
+          </ul>
+        )}
+
+        <FaqT9 faq={seo.faq} />
+
+        {d.referencias.length > 0 && (
+          <details class="group mt-12 bg-surface-2">
+            <summary class="flex cursor-pointer list-none items-center justify-center gap-2 px-5 py-4 font-semibold text-ink [&::-webkit-details-marker]:hidden">
+              Referências do artigo
+              <svg class="h-4 w-4 transition-transform group-open:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </summary>
+            <ol class="list-decimal space-y-2 px-10 pb-5 text-sm">
+              {d.referencias.map((r) => (
+                <li class="text-ink/85">{r.fonte && <strong>{r.fonte}. </strong>}<a href={r.url} target="_blank" rel="noopener" class="text-accent underline underline-offset-2">{r.titulo}</a></li>
+              ))}
+            </ol>
+          </details>
+        )}
+
+        <UtilT9 slug={entry.id} />
+        <AssinaturaT9 autor={autor} variante="caixa" />
+        <ComentariosT9 slug={entry.id} comentarios={d.comentarios} nomeSite={site.nome} />
+      </article>
+
+      <aside class="mx-auto mt-16 max-w-[760px]" aria-label="Continue lendo">
+        <FeedT9 titulo="Continue lendo" itens={paginas[0]} excluir={[entry.id]}
+                proxima={paginas.length > 1 ? hrefPagina(site.rotaBase, 2) : ''} pagina={1} />
+      </aside>
+    </div>
+
+    <LateralT9 atual={entry.id} />
+  </div>
+
+  <RodapeT9 />
+</Tema09Base>

@@ -1,0 +1,31 @@
+---
+import PaginaFixaT9 from '../../components/paginas/PaginaFixaT9.astro'
+import { site } from '../../config/tema-09.ts'
+import { getCollection } from 'astro:content'
+
+const autores = (await getCollection('autoresT9')).filter((a) => a.data.ativo !== false)
+---
+
+<PaginaFixaT9 slug="sobre" titulo={site.sobre.titulo} tipoSchema="AboutPage"
+  metaDescription={`Quem faz a ${site.nome}, como os textos são apurados e checados e quem assina cada editoria.`}
+  descricao={site.slogan}>
+  <div class="article-body">{site.sobre.paragrafos.map((p) => <p>{p}</p>)}</div>
+  {autores.length > 0 && (
+    <section class="mt-12">
+      <h2 class="titulo-caixa text-[1.7rem] font-semibold text-ink">Equipe</h2>
+      <div class="mt-6 grid gap-6 sm:grid-cols-2">
+        {autores.map((a) => (
+          <a href={`/tema-09/autor/${a.id}`} class="flex gap-4 border-b border-line pb-6 no-underline">
+            {a.data.foto && <img src={a.data.foto} alt={a.data.fotoAlt || a.data.nome} width="80" height="80" loading="lazy" class="h-20 w-20 shrink-0 object-cover" />}
+            <div>
+              <p class="titulo-caixa text-lg font-semibold text-ink">{a.data.nome}</p>
+              <p class="editoria text-accent">{a.data.cargo}</p>
+              <p class="mt-1 line-clamp-3 text-sm text-ink-muted">{a.data.bioCurta}</p>
+            </div>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+  <p class="mt-10 text-sm text-ink-muted">Leia também a <a href="/tema-09/politica-editorial" class="text-accent underline">política editorial</a>.</p>
+</PaginaFixaT9>

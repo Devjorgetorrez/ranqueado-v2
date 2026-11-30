@@ -1,0 +1,80 @@
+---
+/** Página do autor no Tema 09 (/autor/<slug>): perfil, redes (link para cada perfil) e tudo o que a pessoa escreveu. */
+import Tema09Base from '../../../layouts/Tema09Base.astro'
+import CabecalhoT9 from '../../../components/paginas/CabecalhoT9.astro'
+import RodapeT9 from '../../../components/paginas/RodapeT9.astro'
+import CardPostT9 from '../../../components/paginas/CardPostT9.astro'
+import { site } from '../../../config/tema-09.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../../lib/publicacao.ts'
+import { acharAutor, credencialDoAutor } from '../../../lib/autores.ts'
+import { REDES_ICONES, REDE_NOME, abs, montarTitulo } from '../../../lib/fdf.ts'
+import { ordenarPosts, cartao } from '../../../lib/lume.ts'
+
+export async function getStaticPaths() {
+  const autores = await getCollection('autoresT9')
+  return autores.filter((a) => a.data.ativo !== false).map((a) => ({ params: { slug: a.id }, props: { entry: a } }))
+}
+
+const { entry } = Astro.props
+const d = entry.data
+const canonical = `${site.dominio}/autor/${entry.id}/`
+const autores = await getCollection('autoresT9')
+const categorias = await getCollection('categoriasT9')
+const posts = ordenarPosts(await getCollection('postsT9', ehPublicado))
+  .filter((p) => acharAutor(p.data.autor, autores)?.id === entry.id)
+  .map((p) => cartao(p, categorias, autores, site.rotaBase))
+const redes = Object.entries(d.redes ?? {}).filter(([k, v]) => v && REDE_NOME[k]) as [string, string][]
+const credencial = credencialDoAutor(d)
+
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'ProfilePage', '@id': `${canonical}#webpage`, url: canonical, inLanguage: 'pt-BR', mainEntity: { '@id': `${canonical}#person` }, isPartOf: { '@id': `${site.dominio}/#website` } },
+    { '@type': 'Person', '@id': `${canonical}#person`, name: d.nome, url: canonical,
+      ...(d.cargo ? { jobTitle: d.cargo } : {}), ...(d.foto ? { image: abs(site.dominio, d.foto) } : {}),
+      ...(d.bioCurta ? { description: d.bioCurta } : {}), ...(d.especialidades.length ? { knowsAbout: d.especialidades } : {}),
+      worksFor: { '@id': `${site.dominio}/#organization` }, sameAs: Object.values(d.redes ?? {}).filter(Boolean) },
+    { '@type': 'BreadcrumbList', itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Início', item: `${site.dominio}/` },
+      { '@type': 'ListItem', position: 2, name: d.nome, item: canonical },
+    ] },
+  ],
+}
+---
+
+<Tema09Base titulo={montarTitulo(d.nome, [d.cargo ? `, ${d.cargo}` : '', ` — ${site.nome}`])}
+  metaDescription={(d.bioCurta || `Textos de ${d.nome} na ${site.nome}.`).slice(0, 160)} canonical={canonical} jsonLd={jsonLd} nodeId="autor">
+  <CabecalhoT9 />
+  <div class="mx-auto max-w-[1040px] px-4 py-10">
+    <header class="grid gap-8 border-b-2 border-ink pb-10 md:grid-cols-[180px_1fr_240px]">
+      {d.foto
+        ? <img src={d.foto} alt={d.fotoAlt || d.nome} width="180" height="180" class="h-40 w-40 object-cover grayscale-[15%] md:h-44 md:w-44" />
+        : <span class="grid h-40 w-40 place-items-center bg-surface-2 font-display text-5xl font-bold">{d.nome.charAt(0)}</span>}
+      <div>
+        <p class="editoria text-lg text-accent">{d.cargo}</p>
+        <h1 class="titulo-caixa text-[clamp(2.2rem,5vw,3.2rem)] font-semibold leading-none text-ink">{d.nome}</h1>
+        {credencial && <p class="mt-2 text-sm text-ink-muted">{credencial}</p>}
+        <p class="mt-4 leading-relaxed text-ink/85">{d.bioLonga || d.bioCurta}</p>
+        {d.formacao.length > 0 && <p class="mt-3 text-sm text-ink-muted"><strong class="text-ink">Formação:</strong> {d.formacao.join(' · ')}</p>}
+        {d.especialidades.length > 0 && <p class="mt-1 text-sm text-ink-muted"><strong class="text-ink">Escreve sobre:</strong> {d.especialidades.join(', ')}</p>}
+      </div>
+      {redes.length > 0 && (
+        <aside>
+          <p class="font-display text-sm font-semibold uppercase tracking-wide text-ink">Siga {d.nome.split(' ')[0]}</p>
+          <ul class="mt-3 space-y-2">
+            {redes.map(([k, v]) => (
+              <li><a href={v} target="_blank" rel="noopener me" class="flex items-center gap-3 text-sm text-ink no-underline hover:text-accent">
+                <span class="grid h-8 w-8 place-items-center rounded-full bg-ink text-primary-ink [&_svg]:h-4 [&_svg]:w-4" set:html={REDES_ICONES[REDE_NOME[k]]} />{REDE_NOME[k]}</a></li>
+            ))}
+          </ul>
+        </aside>
+      )}
+    </header>
+    <section class="mt-6">
+      <h2 class="titulo-caixa text-xl font-semibold text-ink">Textos de {d.nome.split(' ')[0]} ({posts.length})</h2>
+      {posts.map((c) => <CardPostT9 {...c} />)}
+    </section>
+  </div>
+  <RodapeT9 />
+</Tema09Base>

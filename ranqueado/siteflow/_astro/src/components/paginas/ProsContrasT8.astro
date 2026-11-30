@@ -1,0 +1,39 @@
+---
+/**
+ * Prós e contras do Tema 08 — dois cartões com fundo em degradê (verde e
+ * vermelho claros) e faixa colorida à esquerda, no modelo de referência.
+ * Usado no bloco do ranking, na review e no comparativo.
+ */
+interface Props {
+  pros:     string[]
+  contras:  string[]
+  titulo?:  string   // ex.: nome do produto no comparativo
+  compacto?: boolean
+}
+const { pros, contras, titulo, compacto = false } = Astro.props
+const tamanhoTitulo = compacto ? 'text-base' : 'text-lg'
+---
+
+{(pros.length > 0 || contras.length > 0) && (
+  <div>
+    {titulo && <p class="mb-3 font-display text-lg font-bold text-ink">{titulo}</p>}
+    <div class:list={['grid gap-4', titulo ? '' : 'sm:grid-cols-2']}>
+      {pros.length > 0 && (
+        <div class="rounded-[var(--radius-card)] border-l-4 border-[#22A04B] bg-[linear-gradient(135deg,#EAF6EC,#CDE8D2)] px-5 py-4">
+          <p class:list={['font-semibold text-[#1E8E3E]', tamanhoTitulo]}>Prós</p>
+          <ul class="mt-2.5 list-disc space-y-2 pl-5 marker:text-ink/50">
+            {pros.map((t) => <li class="leading-relaxed text-ink/85">{t}</li>)}
+          </ul>
+        </div>
+      )}
+      {contras.length > 0 && (
+        <div class="rounded-[var(--radius-card)] border-l-4 border-[#DC3545] bg-[linear-gradient(135deg,#FFECEE,#FFD3D7)] px-5 py-4">
+          <p class:list={['font-semibold text-[#D32F3C]', tamanhoTitulo]}>Contras</p>
+          <ul class="mt-2.5 list-disc space-y-2 pl-5 marker:text-ink/50">
+            {contras.map((t) => <li class="leading-relaxed text-ink/85">{t}</li>)}
+          </ul>
+        </div>
+      )}
+    </div>
+  </div>
+)}

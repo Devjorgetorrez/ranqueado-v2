@@ -1,0 +1,41 @@
+---
+/**
+ * Divulgação de afiliados (Tema 08). Página obrigatória em blog de review:
+ * explica o que é link de afiliado, quais programas o site usa, como a
+ * comissão funciona e por que ela não decide o ranking.
+ */
+import PaginaFixaT8 from '../../components/paginas/PaginaFixaT8.astro'
+import { site } from '../../config/tema-08.ts'
+import { fmtData } from '../../lib/fdf.ts'
+
+const lojas = site.afiliados.lojas
+const listaLojas = lojas.length > 1 ? `${lojas.slice(0, -1).join(', ')} e ${lojas.at(-1)}` : lojas[0]
+---
+
+<PaginaFixaT8 slug="divulgacao-de-afiliados" titulo="Divulgação de afiliados"
+  metaDescription={`Como o ${site.nome} é remunerado: o que são os links de afiliado, quais lojas participam e por que a comissão não muda o preço nem a ordem dos rankings.`}
+  descricao="Como o site se mantém, explicado sem letra miúda.">
+  <div class="article-body">
+    <p>O {site.nome} é gratuito para quem lê. O site se mantém com programas de afiliados: quando você clica em um botão como "Confira o preço" e compra na loja, a loja nos paga uma pequena comissão sobre a venda.</p>
+
+    <h2>O que é um link de afiliado</h2>
+    <p>É um link comum para a página do produto na loja, com um código que identifica que a visita veio daqui. Para você, nada muda: o preço, o frete, a garantia e a forma de pagamento são exatamente os mesmos que você teria entrando direto na loja.</p>
+
+    <h2>Programas de que participamos</h2>
+    <p>Hoje participamos dos programas de afiliados de {listaLojas}. A lista pode mudar; esta página é atualizada quando muda.</p>
+
+    <h2>A comissão não decide o ranking</h2>
+    <p>A posição de cada produto vem da nota por critério, calculada com ficha técnica e avaliações de compradores, conforme descrito em <a href="/tema-08/diretrizes-editoriais">como avaliamos</a>. Nenhuma marca paga para entrar em um ranking ou subir de posição, e não aceitamos produto em troca de avaliação positiva.</p>
+    <p>Quando a melhor opção para um uso está em uma loja da qual não somos afiliados, ela entra no ranking do mesmo jeito.</p>
+
+    <h2>Como identificar os links</h2>
+    <p>Todo botão que leva para uma loja é um link de afiliado. Eles abrem em uma nova aba e são marcados no código da página como patrocinados, como recomendam os mecanismos de busca.</p>
+
+    <h2>Cookies das lojas</h2>
+    <p>Para registrar a comissão, a loja pode usar cookies próprios depois do clique. Você pode recusar cookies de marketing no aviso de cookies deste site; os detalhes estão na <a href="/tema-08/politica-de-privacidade">política de privacidade</a>.</p>
+
+    <h2>Dúvidas</h2>
+    <p>Escreva para <a href={`mailto:${site.nap.email}`}>{site.nap.email}</a>. Respondemos em até dois dias úteis.</p>
+  </div>
+  <p class="mt-10 text-sm text-ink-muted">Atualizada em {fmtData(site.afiliados.atualizadaEm)}.</p>
+</PaginaFixaT8>

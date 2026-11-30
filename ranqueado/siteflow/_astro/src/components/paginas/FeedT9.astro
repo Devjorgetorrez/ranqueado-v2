@@ -1,0 +1,101 @@
+---
+/**
+ * Feed com rolagem infinita (Tema 09) — o comportamento do Steal the Look:
+ * o leitor rola e a próxima página de posts entra sozinha, com o divisor
+ * "Página 2", "Página 3"…, sem fim enquanto houver post.
+ *
+ * Como funciona: cada página do feed também existe como página estática
+ * (/blog, /pagina/2, /pagina/3…). Ao chegar perto do fim, o script busca a
+ * próxima, copia os cartões dela e lê de lá o endereço da seguinte. Sem
+ * JavaScript, o botão "Mais posts" leva à próxima página — o Google também
+ * segue esse link, então nada fica sem caminho de rastreio.
+ */
+import CardPostT9 from './CardPostT9.astro'
+import type { CartaoPost } from '../../lib/lume.ts'
+
+interface Props {
+  itens:     CartaoPost[]
+  proxima?:  string        // endereço da próxima página do feed; vazio = fim
+  titulo?:   string
+  excluir?:  string[]      // slugs que não devem aparecer (o artigo aberto, os já listados acima)
+  pagina?:   number
+}
+const { itens, proxima = '', titulo, excluir = [], pagina = 1 } = Astro.props
+const visiveis = itens.filter((i) => !excluir.includes(i.slug))
+---
+
+<section class="feed-t9" data-feed data-proxima={proxima} data-excluir={excluir.join(',')} data-pagina={pagina}>
+  {titulo && (
+    <div class="flex items-center gap-4 pt-2">
+      <span class="h-px flex-1 bg-ink"></span>
+      <h2 class="titulo-caixa text-lg font-semibold tracking-[.12em] text-ink">{titulo}</h2>
+      <span class="h-px flex-1 bg-ink"></span>
+    </div>
+  )}
+  <div data-feed-lista>
+    {visiveis.map((c) => <CardPostT9 {...c} />)}
+  </div>
+  <div data-feed-sentinela class="h-px"></div>
+  <p data-feed-status class="py-6 text-center text-sm text-ink-muted" role="status" aria-live="polite"></p>
+  {proxima && (
+    <div class="py-6 text-center" data-feed-botao>
+      <a href={proxima} class="inline-block border-2 border-ink px-6 py-3 font-display text-sm font-semibold uppercase tracking-wide text-ink no-underline hover:bg-ink hover:text-primary-ink">Mais posts</a>
+    </div>
+  )}
+</section>
+
+<script>
+  function iniciar(feed: HTMLElement) {
+    if (feed.dataset.pronto === '1') return
+    feed.dataset.pronto = '1'
+    const lista = feed.querySelector<HTMLElement>('[data-feed-lista]')!
+    const sentinela = feed.querySelector<HTMLElement>('[data-feed-sentinela]')!
+    const status = feed.querySelector<HTMLElement>('[data-feed-status]')!
+    const botao = feed.querySelector<HTMLElement>('[data-feed-botao]')
+    const vistos = new Set([...lista.querySelectorAll<HTMLElement>('[data-feed-item]')].map((e) => e.dataset.slug))
+    ;(feed.dataset.excluir || '').split(',').filter(Boolean).forEach((s) => vistos.add(s))
+    let pagina = Number(feed.dataset.pagina || '1')
+    let carregando = false
+
+    async function proxima() {
+      const url = feed.dataset.proxima
+      if (!url || carregando) return
+      carregando = true
+      status.textContent = 'Carregando mais posts…'
+      try {
+        const html = await (await fetch(url)).text()
+        const doc = new DOMParser().parseFromString(html, 'text/html')
+        const outro = doc.querySelector<HTMLElement>('[data-feed]')
+        const novos = [...(outro?.querySelectorAll<HTMLElement>('[data-feed-item]') ?? [])].filter((e) => !vistos.has(e.dataset.slug))
+        pagina += 1
+        if (novos.length) {
+          const divisor = document.createElement('div')
+          divisor.className = 'flex items-center gap-4 pt-8'
+          divisor.innerHTML = `<span class="h-px flex-1 bg-line"></span><span class="font-display text-xs font-semibold uppercase tracking-[.2em] text-ink-muted">Página ${pagina}</span><span class="h-px flex-1 bg-line"></span>`
+          lista.append(divisor)
+          novos.forEach((n) => { vistos.add(n.dataset.slug); lista.append(document.importNode(n, true)) })
+        }
+        feed.dataset.proxima = outro?.dataset.proxima || ''
+        const link = botao?.querySelector('a')
+        if (link && feed.dataset.proxima) link.setAttribute('href', feed.dataset.proxima)
+        status.textContent = ''
+        if (!feed.dataset.proxima) {
+          botao?.remove()
+          status.textContent = 'Você chegou ao fim. Volte amanhã: tem texto novo todo dia.'
+          obs.disconnect()
+        }
+      } catch {
+        status.textContent = 'Não foi possível carregar mais posts agora.'
+      } finally {
+        carregando = false
+      }
+    }
+
+    const obs = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) proxima() }, { rootMargin: '900px 0px' })
+    if (feed.dataset.proxima) {
+      botao?.classList.add('hidden')
+      obs.observe(sentinela)
+    }
+  }
+  document.querySelectorAll<HTMLElement>('[data-feed]').forEach(iniciar)
+</script>

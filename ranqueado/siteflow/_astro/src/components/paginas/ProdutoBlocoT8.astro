@@ -1,0 +1,104 @@
+---
+/**
+ * Bloco de um produto dentro do ranking (Tema 08). Ordem fixa, pedida pelo
+ * produto: posição + selo, foto, nome (H3), nota e marca, frase-resumo,
+ * "melhor para", destaques com check, descrição em 3-4 parágrafos (corpo
+ * do arquivo do produto), prós e contras, ficha técnica e o botão grande
+ * "Confira o preço". Sem "ver detalhes" que abre e fecha.
+ */
+import { fmtNota, rotuloNota, REL_AFILIADO, ICONES } from '../../lib/fdf.ts'
+import ProsContrasT8 from './ProsContrasT8.astro'
+
+interface Props {
+  slug:          string
+  dados:         any
+  posicao:       number
+  selo?:         string
+  descricaoHtml: string
+  reviewHref?:   string
+  kw?:          string   // palavra-chave do ranking (vai no alt da foto)
+}
+
+const { slug, dados: d, posicao, selo, descricaoHtml, reviewHref, kw } = Astro.props
+/* Padrão de SEO: no ranking, o alt da foto leva também a palavra-chave do artigo. */
+const altFoto = `${d.imagemAlt || d.nome}${kw ? ` — ${kw}` : ''}`
+const link = d.linkAfiliado || d.ofertas?.[0]?.link
+const loja = d.loja || d.ofertas?.[0]?.loja
+---
+
+<article id={slug} class="scroll-mt-24 rounded-[var(--radius-card)] border border-line bg-surface p-5 shadow-[0_2px_12px_rgba(16,24,40,.05)] sm:p-7">
+  <div class="mb-5 flex flex-wrap items-center gap-2">
+    <span class="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wide text-[#8A5A00]">
+      {posicao}º{selo ? ` · ${selo}` : ''}
+    </span>
+  </div>
+
+  <div class="grid gap-6 sm:grid-cols-[200px_1fr]">
+    <div class="grid aspect-square place-items-center overflow-hidden rounded-[var(--radius-card)] bg-surface-2 p-4">
+      {d.imagem
+        ? <img src={d.imagem} alt={altFoto} width="200" height="200" loading="lazy" class="max-h-full w-auto object-contain" />
+        : <span class="text-sm text-ink-muted">Sem foto</span>}
+    </div>
+
+    <div class="min-w-0">
+      <h3 class="font-display text-[1.375rem] font-bold leading-snug text-ink">{d.nome}</h3>
+      <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+        <span class="inline-flex items-center gap-1.5 rounded-md bg-primary px-2 py-0.5 font-bold text-primary-ink" aria-label={`Nota ${fmtNota(d.nota)} de 10, ${rotuloNota(d.nota)}`}>
+          <span class="h-3.5 w-3.5 text-accent [&_svg]:h-3.5 [&_svg]:w-3.5" set:html={ICONES.estrela} />
+          {fmtNota(d.nota)}<span class="font-normal text-primary-ink/60">/10</span>
+        </span>
+        {d.avaliacaoLoja && (
+          <span class="text-ink-muted">{String(d.avaliacaoLoja.media).replace('.', ',')} ★ ({d.avaliacaoLoja.total.toLocaleString('pt-BR')} avaliações{d.avaliacaoLoja.fonte ? ` na ${d.avaliacaoLoja.fonte}` : ''})</span>
+        )}
+        {d.marca && <span class="text-ink-muted">· {d.marca}</span>}
+      </div>
+      {d.resumo && <p class="mt-3 text-[0.95rem] leading-relaxed text-ink/85">{d.resumo}</p>}
+      {d.melhorPara && (
+        <p class="mt-3 text-sm leading-relaxed text-ink/85"><strong class="text-ink">Melhor para:</strong> {d.melhorPara}</p>
+      )}
+      {d.destaques?.length > 0 && (
+        <ul class="mt-4 space-y-1.5">
+          {d.destaques.map((t: string) => (
+            <li class="flex gap-2 text-sm text-ink/90">
+              <span class="mt-0.5 h-4 w-4 shrink-0 text-success [&_svg]:h-4 [&_svg]:w-4" set:html={ICONES.check} />
+              <span>{t}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  </div>
+
+  {descricaoHtml && <div class="article-body mt-6 max-w-none" set:html={descricaoHtml} />}
+
+  <div class="mt-6"><ProsContrasT8 pros={d.pros ?? []} contras={d.contras ?? []} /></div>
+
+  {d.ficha?.length > 0 && (
+    <div class="mt-6">
+      <p class="mb-2 text-xs font-bold uppercase tracking-wider text-ink-muted">Ficha técnica</p>
+      <dl class="overflow-hidden rounded-[var(--radius-card)] border border-line text-sm">
+        {d.ficha.map((f: { rotulo: string; valor: string }, i: number) => (
+          <div class:list={['grid grid-cols-[minmax(120px,40%)_1fr]', i % 2 === 0 ? 'bg-surface' : 'bg-surface-2']}>
+            <dt class="px-4 py-2.5 font-medium text-ink-muted">{f.rotulo}</dt>
+            <dd class="px-4 py-2.5 text-ink">{f.valor}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )}
+
+  <div class="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
+    {link && (
+      <a href={link} target="_blank" rel={REL_AFILIADO}
+         class="inline-flex flex-1 items-center justify-center gap-2 rounded-[var(--radius-btn)] bg-accent px-6 py-4 text-base font-bold text-secondary no-underline shadow-[0_6px_16px_-6px_rgba(242,165,22,.7)] transition-transform hover:-translate-y-0.5">
+        Confira o preço{loja ? ` na ${loja}` : ''}
+        <span class="h-5 w-5 [&_svg]:h-5 [&_svg]:w-5" set:html={ICONES.seta} />
+      </a>
+    )}
+    {reviewHref && (
+      <a href={reviewHref} class="inline-flex items-center justify-center rounded-[var(--radius-btn)] border border-line px-5 py-4 text-sm font-semibold text-ink no-underline transition-colors hover:border-primary">
+        Análise completa
+      </a>
+    )}
+  </div>
+</article>

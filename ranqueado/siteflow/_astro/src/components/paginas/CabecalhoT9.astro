@@ -1,0 +1,33 @@
+---
+/**
+ * Topo do Tema 09 (Lume). Logotipo grande centralizado (masthead de
+ * revista) e, abaixo, a linha de editorias, que fica presa no topo ao
+ * rolar. No celular a linha de editorias rola de lado. Redes sociais NÃO
+ * ficam aqui — vão no rodapé (decisão do produto).
+ */
+import { site } from '../../config/tema-09.ts'
+
+const atual = Astro.url.pathname.replace(/\/$/, '')
+---
+
+<header class="bg-surface">
+  <div class="mx-auto flex max-w-[1240px] justify-center px-4 pb-4 pt-6 sm:pb-6 sm:pt-9">
+    <a href="/tema-09" class="no-underline" aria-label={`${site.nome} — página inicial`}>
+      {site.logo?.src
+        ? <img src={site.logo.src} alt={site.logo.alt || site.nome} class="h-14 w-auto sm:h-20" />
+        : <span class="block font-display text-[3.25rem] font-bold uppercase leading-none tracking-[.04em] text-ink sm:text-[5.5rem]">{site.nome}</span>}
+    </a>
+  </div>
+</header>
+
+<nav class="sticky top-0 z-40 border-y border-ink bg-surface/95 backdrop-blur" aria-label="Editorias">
+  <div class="mx-auto flex max-w-[1240px] items-center gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:justify-center [&::-webkit-scrollbar]:hidden">
+    {site.nav.map((item) => (
+      <a href={item.href}
+         class:list={[
+           'whitespace-nowrap px-3 py-3 font-display text-[0.95rem] font-medium uppercase tracking-wide no-underline transition-colors',
+           atual === item.href.replace(/\/$/, '') ? 'text-accent' : 'text-ink hover:text-accent',
+         ]}>{item.label}</a>
+    ))}
+  </div>
+</nav>

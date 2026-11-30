@@ -1,0 +1,24 @@
+---
+/** Política editorial (Tema 09). Pesa em E-E-A-T e é uma das páginas que o Google procura num site de conteúdo. */
+import PaginaFixaT9 from '../../components/paginas/PaginaFixaT9.astro'
+import { site } from '../../config/tema-09.ts'
+---
+
+<PaginaFixaT9 slug="politica-editorial" titulo="Política editorial"
+  metaDescription={`Como a ${site.nome} escolhe pautas, apura, cita fontes, corrige erros e separa conteúdo editorial de publicidade.`}
+  descricao="Como escolhemos, apuramos e corrigimos o que publicamos.">
+  <div class="article-body">
+    <h2>Quem escreve</h2>
+    <p>Todo texto tem autor identificado, com página própria, formação e redes. Temas que pedem formação técnica (como saúde, dinheiro ou direito) são escritos ou revisados por quem tem formação na área.</p>
+    <h2>Fontes</h2>
+    <p>Número, estudo, lei ou regra citada no texto tem a fonte listada no fim, em "Referências do artigo". Preferimos a fonte primária: o órgão oficial, o estudo original, a norma publicada.</p>
+    <h2>Atualização e correção</h2>
+    <p>A data de atualização aparece no topo de cada texto. Quando um erro é encontrado, corrigimos e registramos a correção no próprio texto.</p>
+    <h2>Publicidade</h2>
+    <p>Anúncios são identificados e não interferem na pauta. Anunciante não lê texto antes da publicação nem escolhe o que é publicado.</p>
+    <h2>Comentários</h2>
+    <p>Comentários passam por moderação. Não publicamos ofensa, propaganda, dado pessoal de terceiros nem desinformação.</p>
+    <h2>Fale com a redação</h2>
+    <p>Encontrou um erro? Escreva para <a href={`mailto:${site.nap.email}`}>{site.nap.email}</a>.</p>
+  </div>
+</PaginaFixaT9>

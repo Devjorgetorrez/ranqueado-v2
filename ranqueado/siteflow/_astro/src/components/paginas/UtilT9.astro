@@ -1,0 +1,43 @@
+---
+/**
+ * "Este conteúdo foi útil?" (Tema 09). Sim / Não, um clique só por leitor
+ * e por artigo (guardado no navegador). Com o site publicado, o voto vai ao
+ * painel em /api/util — só a contagem por artigo, sem nenhum dado pessoal —
+ * e aparece no painel inicial. Na prévia local (sem painel), só agradece.
+ */
+import { site } from '../../config/tema-09.ts'
+interface Props { slug: string }
+const { slug } = Astro.props
+---
+
+<div class="util-t9 mt-12 flex flex-col items-center gap-3 border-y border-line py-6 text-center sm:flex-row sm:justify-center sm:gap-5" data-slug={slug}>
+  <p class="font-display text-lg font-semibold uppercase tracking-wide text-ink">Este conteúdo foi útil?</p>
+  <div class="flex gap-2" data-util-botoes>
+    <button type="button" data-voto="sim" class="rounded-[var(--radius-btn)] border border-ink px-5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-primary-ink">Sim</button>
+    <button type="button" data-voto="nao" class="rounded-[var(--radius-btn)] border border-ink px-5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-ink hover:text-primary-ink">Não</button>
+  </div>
+  <p data-util-obrigado class="hidden text-sm text-ink-muted" role="status">Obrigado! Sua resposta ajuda a melhorar a {site.nomeBreve || site.nome}.</p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('.util-t9').forEach((caixa) => {
+    if (caixa.dataset.pronto === '1') return
+    caixa.dataset.pronto = '1'
+    const chave = 'lume-util-' + caixa.dataset.slug
+    const botoes = caixa.querySelector<HTMLElement>('[data-util-botoes]')!
+    const obrigado = caixa.querySelector<HTMLElement>('[data-util-obrigado]')!
+    const fechar = () => { botoes.classList.add('hidden'); obrigado.classList.remove('hidden') }
+    try { if (localStorage.getItem(chave)) fechar() } catch { /* navegador sem armazenamento */ }
+    caixa.querySelectorAll<HTMLButtonElement>('[data-voto]').forEach((b) => b.addEventListener('click', () => {
+      const voto = b.dataset.voto || ''
+      try { localStorage.setItem(chave, voto) } catch { /* sem armazenamento */ }
+      fechar()
+      const base = (document.querySelector('meta[name="lf-painel-url"]')?.getAttribute('content') || '').replace(/\/+$/, '')
+      if (!base) return
+      fetch(base + '/api/util', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ artigo: caixa.dataset.slug, voto }),
+      }).catch(() => { /* o voto não é crítico: falha silenciosa */ })
+    }))
+  })
+</script>

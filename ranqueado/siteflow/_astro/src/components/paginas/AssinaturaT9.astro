@@ -1,0 +1,71 @@
+---
+/**
+ * Assinatura do autor no Tema 09 (mesma do Tema 08, com a cor da Lume).
+ *  variante="byline": linha curta abaixo do H1 (foto pequena, nome, data).
+ *  variante="caixa":  cartão no fim do texto — foto redonda, nome, cargo,
+ *                     bio e "Saiba mais" para a página do autor (padrão do
+ *                     Prosa na Cozinha de referência).
+ */
+import type { AutorResolvido } from '../../lib/autores.ts'
+import { REDES_ICONES, REDE_NOME } from '../../lib/fdf.ts'
+
+interface Props {
+  autor:       AutorResolvido | null
+  variante?:   'byline' | 'caixa'
+  data?:       string   // "atualizado em ..."
+  rotuloData?: string
+  extra?:      string   // "Comparamos 5 modelos"
+}
+
+const { autor, variante = 'caixa', data, rotuloData = 'Atualizado em', extra } = Astro.props
+const redes = Object.entries(autor?.redes ?? {}).filter(([k, v]) => v && REDE_NOME[k])
+---
+
+{autor && variante === 'byline' && (
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-current/80">
+    <span class="flex items-center gap-2.5">
+      {autor.foto
+        ? <img src={autor.foto} alt={autor.fotoAlt ?? autor.nome} width="32" height="32" class="h-8 w-8 rounded-full object-cover ring-2 ring-white/20" />
+        : <span class="grid h-8 w-8 place-items-center rounded-full bg-accent text-xs font-bold text-secondary">{autor.nome.charAt(0)}</span>}
+      <span>
+        Por {autor.href
+          ? <a href={autor.href} class="font-semibold text-current underline decoration-current/30 underline-offset-2 hover:decoration-current">{autor.nome}</a>
+          : <strong class="font-semibold">{autor.nome}</strong>}
+      </span>
+    </span>
+    {extra && <span class="opacity-80">· {extra}</span>}
+    {data && <span class="opacity-80">· {rotuloData} {data}</span>}
+  </div>
+)}
+
+{autor && variante === 'caixa' && (
+  <aside class="mt-12 border-y border-ink bg-surface py-7 sm:p-7" aria-label="Sobre o autor">
+    <div class="flex flex-col gap-5 sm:flex-row sm:items-start">
+      {autor.foto
+        ? <img src={autor.foto} alt={autor.fotoAlt ?? autor.nome} width="112" height="112" loading="lazy" class="h-24 w-24 shrink-0 rounded-full object-cover sm:h-28 sm:w-28" />
+        : <span class="grid h-24 w-24 shrink-0 place-items-center rounded-full bg-surface-2 font-display text-3xl font-bold text-primary sm:h-28 sm:w-28">{autor.nome.charAt(0)}</span>}
+      <div class="min-w-0">
+        <p class="font-display text-xl font-bold text-ink">{autor.nome}</p>
+        {autor.cargo && <p class="mt-0.5 text-sm font-semibold text-[var(--color-accent)]">{autor.cargo}</p>}
+        {autor.bio && <p class="mt-3 text-base leading-relaxed text-ink/85">{autor.bio}</p>}
+        <div class="mt-4 flex flex-wrap items-center gap-4">
+          {autor.href && (
+            <a href={autor.href} class="text-sm font-semibold text-[var(--color-accent)] no-underline hover:underline">Saiba mais</a>
+          )}
+          {redes.length > 0 && (
+            <ul class="flex gap-2">
+              {redes.map(([k, v]) => (
+                <li>
+                  <a href={v} target="_blank" rel="noopener" aria-label={`${autor.nome} no ${REDE_NOME[k]}`}
+                     class="grid h-8 w-8 place-items-center rounded-full bg-surface-2 text-ink-muted no-underline transition-colors hover:bg-primary hover:text-primary-ink">
+                    <span class="[&_svg]:h-3.5 [&_svg]:w-3.5" set:html={REDES_ICONES[REDE_NOME[k]]} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  </aside>
+)}

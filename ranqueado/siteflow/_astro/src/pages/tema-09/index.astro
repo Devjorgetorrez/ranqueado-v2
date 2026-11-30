@@ -1,0 +1,74 @@
+---
+/**
+ * Home do Tema 09 (Lume). Mais larga que a do Steal the Look (pedido do produto): destaque grande + dois destaques laterais e o feed com rolagem infinita ao lado da coluna "Mais lidas".
+ */
+import Tema09Base from '../../layouts/Tema09Base.astro'
+import CabecalhoT9 from '../../components/paginas/CabecalhoT9.astro'
+import RodapeT9 from '../../components/paginas/RodapeT9.astro'
+import FeedT9 from '../../components/paginas/FeedT9.astro'
+import LateralT9 from '../../components/paginas/LateralT9.astro'
+import { site } from '../../config/tema-09.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { ordenarPosts, cartao, paginar, hrefPagina } from '../../lib/lume.ts'
+
+const autores = await getCollection('autoresT9')
+const categorias = await getCollection('categoriasT9')
+const posts = ordenarPosts(await getCollection('postsT9', ehPublicado))
+const destaques = [...posts.filter((p) => p.data.destaque), ...posts.filter((p) => !p.data.destaque)].slice(0, 3).map((p) => cartao(p, categorias, autores, site.rotaBase))
+const [principal, ...laterais] = destaques
+const paginas = paginar(posts.map((p) => cartao(p, categorias, autores, site.rotaBase)), site.postsPorPagina)
+
+const canonical = `${site.dominio}/`
+const titulo = `${site.nome} — ${site.slogan}`
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebPage', '@id': `${canonical}#webpage`, url: canonical, name: titulo, inLanguage: 'pt-BR',
+      isPartOf: { '@id': `${site.dominio}/#website` }, about: { '@id': `${site.dominio}/#organization` } },
+    { '@type': 'ItemList', '@id': `${canonical}#destaques`, name: 'Destaques',
+      itemListElement: destaques.map((c, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site.dominio}/${c.slug}/`, name: c.titulo })) },
+  ],
+}
+---
+
+<Tema09Base titulo={titulo} metaDescription={site.descricao} canonical={canonical} jsonLd={jsonLd} ogImagem={principal?.imagem} nodeId="home">
+  <CabecalhoT9 />
+  <h1 class="sr-only">{site.nomeLongo}</h1>
+
+  {principal && (
+    <section class="mx-auto grid max-w-[1240px] gap-5 px-4 pt-8 lg:grid-cols-[1.7fr_1fr]">
+      <a href={principal.href} class="group relative block min-h-[380px] overflow-hidden bg-ink no-underline lg:min-h-[540px]">
+        {principal.imagem && <img src={principal.imagem} alt={principal.imagemAlt ?? ''} width="1200" height="800" loading="eager" fetchpriority="high" class="absolute inset-0 h-full w-full object-cover opacity-90 transition-transform duration-700 group-hover:scale-[1.03]" />}
+        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-6 pt-24 text-center sm:p-10 sm:pt-32">
+          {principal.editoria && <span class="editoria text-xl text-white/90">{principal.editoria}</span>}
+          <h2 class="titulo-caixa mx-auto mt-1 max-w-3xl text-[clamp(1.8rem,4vw,2.9rem)] font-semibold leading-[1.05] text-white">{principal.titulo}</h2>
+          {principal.resumo && <p class="mx-auto mt-3 hidden max-w-2xl text-white/80 sm:block">{principal.resumo}</p>}
+        </div>
+      </a>
+      <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-1">
+        {laterais.map((c) => (
+          <a href={c.href} class="group flex flex-col no-underline">
+            <div class="overflow-hidden bg-surface-2">
+              {c.imagem && <img src={c.imagem} alt={c.imagemAlt ?? ''} width="600" height="400" loading="eager" class="aspect-[16/9] w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]" />}
+            </div>
+            {c.editoria && <span class="editoria mt-3 text-[1.05rem] text-accent">{c.editoria}</span>}
+            <h2 class="titulo-caixa mt-0.5 text-[1.45rem] font-semibold leading-[1.1] text-ink group-hover:text-accent">{c.titulo}</h2>
+            <p class="mt-1 text-xs text-ink-muted">{c.data}{c.autor ? ` · por ${c.autor}` : ''}</p>
+          </a>
+        ))}
+      </div>
+    </section>
+  )}
+
+
+  <div class="mx-auto grid max-w-[1240px] gap-12 px-4 py-12 lg:grid-cols-[minmax(0,1fr)_300px]">
+    <div class="min-w-0">
+      <FeedT9 titulo="Últimas" itens={paginas[0]} excluir={destaques.map((c) => c.slug)}
+              proxima={paginas.length > 1 ? hrefPagina(site.rotaBase, 2) : ''} pagina={1} />
+    </div>
+    <LateralT9 />
+  </div>
+
+  <RodapeT9 />
+</Tema09Base>

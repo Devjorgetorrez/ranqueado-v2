@@ -1,0 +1,43 @@
+---
+/** Coluna lateral do Tema 09: "Em destaque" (posts marcados como destaque, depois os mais novos) e editorias. Some no celular.
+    Não se chama "Mais lidas": o site não mede leitura, e o rótulo prometeria um dado que não existe. */
+import { site } from '../../config/tema-09.ts'
+import { getCollection } from 'astro:content'
+import { ehPublicado } from '../../lib/publicacao.ts'
+import { ordenarPosts } from '../../lib/lume.ts'
+
+interface Props { atual?: string }
+const { atual = '' } = Astro.props
+
+const posts = ordenarPosts(await getCollection('postsT9', ehPublicado)).filter((p) => p.id !== atual)
+const maisLidas = [...posts.filter((p) => p.data.destaque), ...posts.filter((p) => !p.data.destaque)].slice(0, 5)
+const categorias = (await getCollection('categoriasT9')).sort((a, b) => a.data.ordem - b.data.ordem)
+---
+
+<aside class="hidden lg:block">
+  <div class="sticky top-16 space-y-10">
+    {maisLidas.length > 0 && (
+      <section>
+        <h2 class="titulo-caixa border-b-2 border-ink pb-2 text-lg font-semibold text-ink">Em destaque</h2>
+        <ol class="mt-2">
+          {maisLidas.map((p, i) => (
+            <li class="flex gap-3 border-b border-line py-3">
+              <span class="font-display text-3xl font-bold leading-none text-accent">{i + 1}</span>
+              <a href={`/tema-09/${p.id}`} class="text-[0.95rem] font-semibold leading-snug text-ink no-underline hover:text-accent">{p.data.titulo}</a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    )}
+
+
+    <section>
+      <h2 class="titulo-caixa border-b-2 border-ink pb-2 text-lg font-semibold text-ink">Editorias</h2>
+      <ul class="mt-2">
+        {categorias.map((c) => (
+          <li class="border-b border-line"><a href={`/tema-09/${c.id}`} class="editoria block py-2.5 text-lg text-ink no-underline hover:text-accent">{c.data.nome}</a></li>
+        ))}
+      </ul>
+    </section>
+  </div>
+</aside>

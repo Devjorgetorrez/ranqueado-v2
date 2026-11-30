@@ -1,0 +1,100 @@
+---
+/**
+ * Tema09Base — layout do Tema 09 (Lume, Blog Discover do Ranqueado).
+ *
+ * Itens que o Google Discover pede e que ficam aqui, para todas as páginas:
+ *  - <meta name="robots" content="max-image-preview:large">: sem isso o
+ *    Discover só mostra miniatura, e o clique cai muito;
+ *  - og:image grande (a página manda a foto de capa, mínimo 1200 px);
+ *  - <link rel="alternate" type="application/rss+xml">: é por onde o Chrome
+ *    oferece "Seguir" o site no Discover;
+ *  - Organization + WebSite no @graph de todas as páginas.
+ */
+import '../styles/global.css'
+import { site } from '../config/tema-09.ts'
+import { urlAbsoluta } from '../lib/schema.ts'
+import { nosDoSite, abs } from '../lib/fdf.ts'
+import BannerCookies from '../components/blocos/BannerCookies.astro'
+
+interface Props {
+  titulo:          string
+  metaDescription: string
+  canonical:       string
+  jsonLd?:         object | object[]
+  nodeId?:         string
+  noindex?:        boolean
+  ogTipo?:         'website' | 'article'
+  ogImagem?:       string
+  publicadoEm?:    string
+  atualizadoEm?:   string
+}
+
+const {
+  titulo, metaDescription, canonical, jsonLd,
+  nodeId = 'page', noindex = false, ogTipo = 'website', ogImagem: ogImagemPagina,
+  publicadoEm, atualizadoEm,
+} = Astro.props
+
+const ogImagem = abs(site.dominio, ogImagemPagina) || urlAbsoluta(site as any, site.ogImagem)
+const ogDescricao = metaDescription || site.descricao
+const robots = noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+
+const pagina: any = jsonLd ?? null
+const grafoPagina: any[] = pagina ? (Array.isArray(pagina) ? pagina : (pagina['@graph'] ?? [pagina])) : []
+const idsPagina = new Set(grafoPagina.map((n: any) => n?.['@id']).filter(Boolean))
+const grafo = [...nosDoSite(site).filter((n) => !idsPagina.has(n['@id'])), ...grafoPagina]
+  .map((n: any) => { const { ['@context']: _c, ...resto } = n; return resto })
+const jsonLdFinal = { '@context': 'https://schema.org', '@graph': grafo }
+---
+
+<!doctype html>
+<html lang="pt-BR" data-tema="tema-09">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{titulo}</title>
+  <meta name="description" content={metaDescription} />
+  <meta name="robots" content={robots} />
+  <link rel="canonical" href={canonical} />
+  <link rel="sitemap" href="/sitemap.xml" />
+  <link rel="alternate" type="application/rss+xml" title={site.nome} href={`${site.dominio}/rss.xml`} />
+  {site.favicon && <link rel="icon" href={site.favicon} />}
+  <meta property="og:type" content={ogTipo} />
+  <meta property="og:title" content={titulo} />
+  {ogDescricao && <meta property="og:description" content={ogDescricao} />}
+  <meta property="og:url" content={canonical} />
+  {ogImagem && <meta property="og:image" content={ogImagem} />}
+  {ogImagem && <meta property="og:image:width" content="1200" />}
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:site_name" content={site.nome} />
+  {publicadoEm && <meta property="article:published_time" content={publicadoEm} />}
+  {(atualizadoEm || publicadoEm) && ogTipo === 'article' && <meta property="article:modified_time" content={atualizadoEm || publicadoEm} />}
+  <meta name="twitter:card" content={ogImagem ? 'summary_large_image' : 'summary'} />
+  <meta name="twitter:title" content={titulo} />
+  {ogDescricao && <meta name="twitter:description" content={ogDescricao} />}
+  {ogImagem && <meta name="twitter:image" content={ogImagem} />}
+
+  {/* Fontes: Oswald (títulos condensados), Inter (texto), Playfair Display itálico (rótulo de editoria) */}
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@1,500;1,600&display=swap"
+    rel="stylesheet"
+  />
+
+  {site.painelUrl && <meta name="lf-painel-url" content={site.painelUrl} />}
+  <script type="application/ld+json" set:html={JSON.stringify(jsonLdFinal)} />
+</head>
+<body class="bg-surface font-sans text-ink antialiased">
+  <main data-node-id={nodeId}>
+    <slot />
+  </main>
+  <script>import '../scripts/utm.ts'</script>
+  <BannerCookies site={site as any} />
+</body>
+</html>
+
+<style is:global>
+  html[data-tema="tema-09"] .editoria { font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-weight: 500; }
+  html[data-tema="tema-09"] .titulo-caixa { font-family: var(--font-display); text-transform: uppercase; letter-spacing: .01em; }
+</style>

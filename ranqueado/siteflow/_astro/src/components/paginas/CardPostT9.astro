@@ -1,0 +1,38 @@
+---
+/**
+ * Cartão de post do feed (Tema 09), no formato do Steal the Look: foto à
+ * esquerda; à direita a editoria em itálico, o título em caixa alta, data e
+ * autor, o resumo e "Ler mais". No celular a foto vai para cima.
+ * `data-feed-item` + `data-slug` são lidos pela rolagem infinita.
+ */
+interface Props {
+  slug:       string
+  href:       string
+  titulo:     string
+  resumo?:    string
+  imagem?:    string
+  imagemAlt?: string
+  editoria?:  string
+  editoriaHref?: string
+  data:       string
+  autor?:     string
+}
+const { slug, href, titulo, resumo, imagem, imagemAlt, editoria, editoriaHref, data, autor } = Astro.props
+---
+
+<article data-feed-item data-slug={slug} class="grid gap-5 border-b border-line py-7 sm:grid-cols-[minmax(0,42%)_1fr] sm:gap-7">
+  <a href={href} class="block overflow-hidden bg-surface-2" tabindex="-1" aria-hidden="true">
+    {imagem && <img src={imagem} alt={imagemAlt ?? ''} width="600" height="400" loading="lazy" class="aspect-[3/2] w-full object-cover transition-transform duration-500 hover:scale-[1.03]" />}
+  </a>
+  <div class="min-w-0">
+    {editoria && (editoriaHref
+      ? <a href={editoriaHref} class="editoria text-[1.05rem] text-accent no-underline hover:underline">{editoria}</a>
+      : <span class="editoria text-[1.05rem] text-accent">{editoria}</span>)}
+    <h3 class="titulo-caixa mt-1 text-[1.6rem] font-semibold leading-[1.12] text-ink sm:text-[1.75rem]">
+      <a href={href} class="text-ink no-underline hover:text-accent">{titulo}</a>
+    </h3>
+    <p class="mt-2 text-xs text-ink-muted">{data}{autor ? <> · por <span class="font-medium text-ink">{autor}</span></> : ''}</p>
+    {resumo && <p class="mt-3 line-clamp-3 text-[0.95rem] leading-relaxed text-ink/80">{resumo}</p>}
+    <a href={href} class="mt-4 inline-block border-b-2 border-ink pb-0.5 font-display text-sm font-semibold uppercase tracking-wide text-ink no-underline hover:border-accent hover:text-accent">Ler mais</a>
+  </div>
+</article>
